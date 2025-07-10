@@ -1,0 +1,103 @@
+# --------   Translation   ---------
+language=Português
+locale=pt
+translator=Sérgio Antunes
+
+
+# --------   Options   ---------
+title.options=Menu de Opções
+title.video=Vídeo
+video.display=Modo de Exibição
+video.display.desc=
+video.display.windowed=Janela
+video.display.fullscreen=Ecrã Inteiro
+video.vsync=VSync
+video.vsync.desc=
+video.fps=FPS Máximo
+video.fps.desc=
+video.fps.max=MAX
+video.bloom=Bloom
+video.bloom.desc=
+video.brightness=Brilho
+video.brightness.desc=
+video.chromatic=Aberração Cromática
+video.chromatic.desc=
+video.unfocus=Pausar Fora de Foco
+video.unfocus.desc=
+video.language=Idioma
+video.language.desc=
+title.volume=Áudio
+volume.master=Volume Principal
+volume.master.desc=
+volume.music=Música
+volume.music.desc=
+volume.sfx=Efeitos Sonoros
+volume.sfx.desc=
+title.gameplay=Jogabilidade
+gameplay.fov=FOV
+gameplay.fov.desc=
+gameplay.fov.quake=GARRAFÃO
+gameplay.fov.zoomer=BINÓCULOS
+gameplay.sensitivity=Sensibilidade do Rato
+gameplay.sensitivity.desc=
+gameplay.showfps=Exibir FPS
+gameplay.showfps.desc=
+gameplay.showspeed=Exibir Velocidade
+gameplay.showspeed.desc=
+gameplay.bobbing=Balanço da Visão
+gameplay.bobbing.desc=
+gameplay.speedfov=Velocidade Muda FOV
+gameplay.speedfov.desc=
+gameplay.sidewaystilt=Inclinação Lateral da Câmera
+gameplay.sidewaystilt.desc=
+
+
+# --------   Menu   ---------
+no=Não
+yes=Sim
+back=Voltar
+title.game=Menu do Jogo
+resume=Voltar ao Jogo
+options=Opções
+controls=Controlos
+exit.save=Sair para o Menu
+exit.save.ask=Tens a certeza que desejas sair desta sessão de jogo? O teu progresso não será salvo!
+exit.game=Sair do Jogo
+exit.game.ask=Pretende sair do jogo?
+title.controls=Menu de Controlos
+controls.text=Pressione algo... :)
+controls.movement=Movimentação
+controls.forward=Avançar
+controls.backward=Recuar
+controls.left=Esquerda
+controls.right=Direita
+controls.jump=Saltar
+controls.crouch=Agachar
+controls.sprint=Correr
+controls.pause=Pausar
+controls.console=Consola de Desenvolvedor
+controls.interact=Interagir
+controls.attack=Atacar
+controls.perspective=Perspectiva
+multiplayer=Multijogador
+multiplayer.lobby=Entrar num Lobby
+multiplayer.address=Colocar o endereço aqui
+multiplayer.join=Entrar
+multiplayer.host=Anfitrião
+singleplayer=Um Jogador
+credits=Créditos
+
+
+# --------   sasfs   ---------
+aaaa=Dia
+day_1=Dia
+coins_2=Moedas
+sddasds=
+dead.respawn=Reaparecer
+aaa=
+
+
+# --------   aa   ---------
+aaa=
+
+

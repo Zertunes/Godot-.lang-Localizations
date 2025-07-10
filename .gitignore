@@ -1,0 +1,7 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+/a/
+config.txt
+recent.txt
+undo.txt

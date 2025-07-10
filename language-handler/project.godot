@@ -1,0 +1,25 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Language Handler"
+run/main_scene="res://node_2d.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+config/icon="res://icon.svg"
+
+[autoload]
+
+LanguageManager="*res://LanguageManager.gd"
+
+[internationalization]
+
+locale/translation_remaps={}
+locale/translations=PackedStringArray("res://a/translations.de.translation", "res://a/translations.en.translation", "res://a/translations.fr.translation", "res://a/translations.ja.translation", "res://a/translations.pr.translation", "res://a/translations.pt.translation", "res://a/translations.ro.translation", "res://a/translations.sr.translation")

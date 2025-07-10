@@ -1,0 +1,103 @@
+# --------   Translation   ---------
+language=Chamanadoughdough
+locale=pr
+translator=Sérgio Antunes, Ricardo Guerra & Diogo Olas
+
+
+# --------   Options   ---------
+title.options=Meni do Opemanadoghs
+title.video=Videi
+video.display=Modi di Exibinadogh
+video.display.desc=
+video.display.windowed=Janeli
+video.display.fullscreen=Ecrosogh Intirogh
+video.vsync=VSync
+video.vsync.desc=
+video.fps=FPS Maxidogh
+video.fps.desc=
+video.fps.max=MAX
+video.bloom=Bloom
+video.bloom.desc=
+video.brightness=Brilhidogh
+video.brightness.desc=
+video.chromatic=Aberramanadogh Cromati
+video.chromatic.desc=
+video.unfocus=Pausaw Fori di Foqui
+video.unfocus.desc=
+video.language=Linguagim
+video.language.desc=
+title.volume=Audi
+volume.master=Volumi Principili
+volume.master.desc=
+volume.music=Musiqui
+volume.music.desc=
+volume.sfx=Efetis Sonorodogh
+volume.sfx.desc=
+title.gameplay=Jogabilididogh
+gameplay.fov=FOV
+gameplay.fov.desc=
+gameplay.fov.quake=Neutevolagesti
+gameplay.fov.zoomer=Bugigueogh
+gameplay.sensitivity=Sensibilididogh do Rati
+gameplay.sensitivity.desc=
+gameplay.showfps=Exibir FPS
+gameplay.showfps.desc=
+gameplay.showspeed=Exibiw Velocididogh
+gameplay.showspeed.desc=
+gameplay.bobbing=Balanosogh di Vimadogh
+gameplay.bobbing.desc=
+gameplay.speedfov=Velocididogh Mudi FOV
+gameplay.speedfov.desc=
+gameplay.sidewaystilt=Inclinanadogh Laterili di Cameri
+gameplay.sidewaystilt.desc=
+
+
+# --------   Menu   ---------
+no=Nadoh
+yes=Siah
+back=Voltaw
+title.game=Meni do Jogogh
+resume=Voltaw aw Jogogh
+options=Opemanadoghs
+controls=Controlis
+exit.save=Saiw po Meni
+exit.save.ask=Tens a certeza que desejas sair desta sessão de jogo? O teu progresso não será salvo!
+exit.game=Saiw do Jogogh
+exit.game.ask=Pretendi saiw di jogi?
+title.controls=Menu de Controloghs
+controls.text=Pressioni algi... :)
+controls.movement=Movimentanadogh
+controls.forward=Avanosow
+controls.backward=Requaw
+controls.left=Esquerdi
+controls.right=Direiti
+controls.jump=Saltaw
+controls.crouch=Agachaw
+controls.sprint=Correw
+controls.pause=Pausaw
+controls.console=Consoli di Chacane
+controls.interact=Interagiw
+controls.attack=Atacaw
+controls.perspective=Perspecitivi
+multiplayer=Multijogadow
+multiplayer.lobby=Entraw nuah  Lobby
+multiplayer.address=Colocaw o enderosogh aqui
+multiplayer.join=Entraw
+multiplayer.host=Anfitiridogh
+singleplayer=Uah Jogadow
+credits=Creditis
+
+
+# --------   sasfs   ---------
+aaaa=Dia
+day_1=Diaaaaaa
+coins_2=Moedis
+sddasds=
+dead.respawn=Reaparecew
+aaa=
+
+
+# --------   aa   ---------
+aaa=
+
+

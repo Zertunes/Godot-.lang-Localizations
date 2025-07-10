@@ -1,0 +1,103 @@
+# --------   Translation   ---------
+language=日本語
+locale=ja
+translator=Sérgio Antunes & ChatGPT :P
+
+
+# --------   Options   ---------
+title.options=オプションメニュー
+title.video=ビデオ
+video.display=ディスプレイモード
+video.display.desc=
+video.display.windowed=ウィンドウモード
+video.display.fullscreen=フルスクリーン
+video.vsync=VSync（垂直同期）
+video.vsync.desc=
+video.fps=最大FPS
+video.fps.desc=
+video.fps.max=最大
+video.bloom=ブルーム
+video.bloom.desc=
+video.brightness=明るさ
+video.brightness.desc=
+video.chromatic=クロマティック異常
+video.chromatic.desc=
+video.unfocus=非焦点時の一時停止
+video.unfocus.desc=
+video.language=言語
+video.language.desc=
+title.volume=オーディオ
+volume.master=マスターボリューム
+volume.master.desc=
+volume.music=音楽
+volume.music.desc=
+volume.sfx=効果音
+volume.sfx.desc=
+title.gameplay=ゲームプレイ
+gameplay.fov=FOV (視野角)
+gameplay.fov.desc=
+gameplay.fov.quake=QUAKE PRO
+gameplay.fov.zoomer=ズーマー
+gameplay.sensitivity=マウス感度
+gameplay.sensitivity.desc=
+gameplay.showfps=FPSの表示
+gameplay.showfps.desc=
+gameplay.showspeed=速度の表示
+gameplay.showspeed.desc=
+gameplay.bobbing=視点の揺れ
+gameplay.bobbing.desc=
+gameplay.speedfov=速度変更時のFOV
+gameplay.speedfov.desc=
+gameplay.sidewaystilt=横向きのカメラ傾斜
+gameplay.sidewaystilt.desc=
+
+
+# --------   Menu   ---------
+no=いいえ
+yes=はい
+back=戻る
+title.game=ゲームメニュー
+resume=ゲームに戻る
+options=オプション
+controls=コントロール
+exit.save=メニューに戻る
+exit.save.ask=このプレイセクションを終了してもよろしいですか？進行状況は保存されません！
+exit.game=ゲームを終了
+exit.game.ask=ゲームを終了しますか？
+title.controls=コントロールメニュー
+controls.text=任意のキーを押してください... :)
+controls.movement=移動
+controls.forward=前進
+controls.backward=後退
+controls.left=左
+controls.right=右
+controls.jump=ジャンプ
+controls.crouch=しゃがむ
+controls.sprint=スプリント
+controls.pause=一時停止
+controls.console=開発者コンソール
+controls.interact=相互作用する
+controls.attack=攻撃
+controls.perspective=視点
+multiplayer=マルチプレイヤー
+multiplayer.lobby=ロビーに参加する
+multiplayer.address=ここにアドレスを入力してください
+multiplayer.join=参加する
+multiplayer.host=ホスト
+singleplayer=シングルプレイヤー
+credits=クレジット
+
+
+# --------   sasfs   ---------
+aaaa=日
+day_1=日
+coins_2=コイン
+sddasds=
+dead.respawn=リスポーン
+aaa=
+
+
+# --------   aa   ---------
+aaa=
+
+

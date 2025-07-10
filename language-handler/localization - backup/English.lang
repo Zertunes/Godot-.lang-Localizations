@@ -1,0 +1,103 @@
+# --------   Translation   ---------
+language=English
+locale=en
+translator=Sérgio Antunes
+
+
+# --------   Options   ---------
+title.options=Options Menu
+title.video=Video
+video.display=Display Mode
+video.display.desc=Changes the way the game will be displayed on screen.
+video.display.windowed=Windowed
+video.display.fullscreen=Fullscreen
+video.vsync=VSync
+video.vsync.desc=Reduces screen tearing by syncing frames with your monitor.
+video.fps=Max FPS
+video.fps.desc=Sets the game's frame rate limit.
+video.fps.max=MAX
+video.bloom=Bloom
+video.bloom.desc=Adds a soft glow to bright areas for a more cinematic effect.
+video.brightness=Brightness
+video.brightness.desc=Changes the game's brightness level for better visibility.
+video.chromatic=Chromatic Aberration
+video.chromatic.desc=Adds a subtle color fringing effect for a more stylized look.
+video.unfocus=Unfocus Pause
+video.unfocus.desc=Pauses the game when it is out of focus.
+video.language=Language
+video.language.desc=The language the game will be displaying.
+title.volume=Audio
+volume.master=Master Volume
+volume.master.desc=Changes the overall volume of the game.
+volume.music=Music Volume
+volume.music.desc=Changes the volume of background music and soundtracks.
+volume.sfx=SFX Volume
+volume.sfx.desc=Changes the volume of sound effects, such as footsteps and interactions.
+title.gameplay=Gameplay
+gameplay.fov=FOV
+gameplay.fov.desc=Sets the base field of view that the player can see.
+gameplay.fov.quake=QUAKE PRO
+gameplay.fov.zoomer=ZOOMER
+gameplay.sensitivity=Mouse Sensitivity
+gameplay.sensitivity.desc=Changes the speed of camera movement with the mouse.
+gameplay.showfps=Display FPS
+gameplay.showfps.desc=Shows the game's current frames per second on screen.
+gameplay.showspeed=Display Speed
+gameplay.showspeed.desc=Shows the player's speed on screen.
+gameplay.bobbing=View Bobbing
+gameplay.bobbing.desc=Enables head movement when walking or running for a more immersive experience.
+gameplay.speedfov=Speed Changes FOV
+gameplay.speedfov.desc=Warps the field of view based on the player's movement speed.
+gameplay.sidewaystilt=Sideways Camera Tilt
+gameplay.sidewaystilt.desc=Tilts the camera based on the player's strafing direction.
+
+
+# --------   Menu   ---------
+no=No
+yes=Yes
+back=Back
+title.game=Game Menu
+resume=Back to Game
+options=Options
+controls=Keybinds
+exit.save=Exit to the Menu
+exit.save.ask=Are you sure you want to exit this play section? Your progress will not save!
+exit.game=Exit Game
+exit.game.ask=Do you want to leave the game?
+title.controls=Keybinds Menu
+controls.text=Press any key... :)
+controls.movement=Movement
+controls.forward=Forward
+controls.backward=Backward
+controls.left=Left
+controls.right=Right
+controls.jump=Jump
+controls.crouch=Crouch
+controls.sprint=Sprint
+controls.pause=Pause
+controls.console=Debug Console
+controls.interact=Interact
+controls.attack=Attack
+controls.perspective=Perspective
+multiplayer=Multiplayer
+multiplayer.lobby=Join a Lobby
+multiplayer.address=Put the address here
+multiplayer.join=Join
+multiplayer.host=Host
+singleplayer=Singleplayer
+credits=Credits
+
+
+# --------   sasfs   ---------
+aaaa=Day
+day_1=Day
+coins_2=Coins
+sddasds=
+dead.respawn=Respawn
+aaa=
+
+
+# --------   aa   ---------
+aaa=
+
+
