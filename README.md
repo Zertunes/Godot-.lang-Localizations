@@ -1,26 +1,117 @@
-# Godot .lang Localizations
+# 🌐 Godot .lang Localizations
+# THIS REPOSITORY IS A WIP RIGHT NOW
 
-![Screenshot of the phyton app](https://)
+[![Godot 4.3](https://img.shields.io/badge/Godot-4.3-blue?logo=godot-engine&logoColor=white)](https://godotengine.org/)
+[![Python 3.x](https://img.shields.io/badge/Python-3.x-yellow?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## New file type to keep track of locales
+> A new way to manage localizations for your Godot games — organized, moddable, and translator-friendly.
 
-**Godot .lang Localizations is a way to have custom localization files for your game,
-also good if you want community translations, or be organized with translations!**
-This repository comes with a test Godot Engine project with a simple implementation,
-and with a python app that will help you make .lang files!
+![Screenshot of the Python App](https://)
 
-## Why use this?
+---
 
-Godot games are already easy to translate using .csv, **but it comes with downsides**.
+## 📦 Overview
 
-- It can become unorganized and cluttered with lots of languages for your game and
-strings/text that will happear on UI, Menus, Items, etc... This goes on and on.
-**Using .lang files comes with a easy way to organize translations into categories.**
+**Godot .lang Localizations** introduces a clean and modular format for localizing your Godot projects using `.lang` files. It’s perfect for developers and translators who want better structure, and for games that support **community-driven translations** or **modded language packs**.
 
-- Using .lang files lets you have one file per language, and lets the game load
-them. You can make the game load .lang files not only from `res://` but also
-from `user://` (Within the game or even on appdata)! **This is great for modding
-languages in, just make a .lang file and have it in-game!**
+This repo includes:
+- ✅ A test Godot 4.3 project demonstrating `.lang` usage.
+- 🐍 A full-featured **Python/Tkinter GUI app** to create and manage `.lang` files visually.
 
-- It allows you to compare a language to another language easily.
-**Just select language 1 and language 2 and get to translating!**
+---
+
+## ✨ Features
+
+- 🗂️ **Organized translations** by category (UI, Items, Dialogue, etc).
+- 🗃️ One `.lang` file per language (e.g., `English.lang`, `Portuguese.lang`, `German.lang`).
+- 🔄 Easily compare and translate between two languages.
+- 💾 Save/load `.lang`, `.csv`, and `.xlsx` files.
+- 🧩 Supports loading translations from `res://` or `user://` — ideal for mods.
+- 🧠 Undo/redo, clipboard, find/replace, and drag-and-drop tree management.
+- 🕹️ Keybinds and recent project loading for fast editing.
+
+---
+
+## 🚀 Getting Started
+
+1. Clone this repository:
+   ```bash
+   git clone https://github.com/Zertunes/Godot-.lang-Localizations.git
+   cd Godot-.lang-Localizations
+   ```
+
+2. Launch the Python GUI tool:
+
+   ```bash
+   python language.py
+   ```
+3. Open the Godot project to see `.lang` integration in action.
+4. Start translating and organizing your game!
+
+---
+
+## 📂 File Structure
+
+```
+/
+├── language.py              # Main Python GUI tool
+├── open.bat                 # Opens the Phyton GUI tool for you
+└┬─ language-handler/        # Sample Godot project using .lang files
+ ├── localization/           # Sample language files (English.lang, Portuguese.lang, etc...)
+ ├── LanguageManager.gd      # Global script that takes care of the translations
+ ├── option_button.gd        # Script for a button that lets you select the loaded languages
+ ├── node_2d.gd              # This is the project's main test screen
+ └── project.godot           # This is the Godot's project file
+
+You can delete README.md, .gitattributes and .gitignore if you wish.
+```
+
+---
+
+## 🧾 Sample `.lang` File Format
+
+```language
+# --------   UI   ---------
+menu.play=Play
+menu.quit=Quit
+
+# --------   Items   ---------
+item.sword=Sword
+item.potion=Healing Potion
+```
+
+---
+
+## 🖼 Screenshot
+
+![App Screenshot](https://)
+
+---
+
+## 🤝 Contributing
+
+If you’d like to help:
+
+* 🐛 Report bugs or suggest improvements
+* 👨‍💻 Fork and contribute to the Python tool or Godot integration
+
+---
+
+## 🤝 Contributing
+
+Future wanted features for the python app:
+
+* Google Translate, DeepL and OpenAI integration
+* More ways to open other file types
+* Color types
+* Show unstrigged string translations
+
+
+---
+
+Made with love 💙
+
+There is no need to credit but it would be much appreciated if so, thanks from the bottom of my heart <3
+
+Thank you if you use this for your games or projects, doesn't need to be only Godot, this tool is free to use!
