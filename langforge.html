@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LangForge</title>
+<style>:root{--bg:#1e1f22;--panel:#26282c;--line:#3a3d43;--text:#e6e7e9;--dim:#989ca4;--accent:#6ea8fe;--warn:#e8b04b;--bad:#ef6f6c}
+:root[data-theme=light]{--bg:#fff;--panel:#f3f4f6;--line:#d6d9de;--text:#1c1d20;--dim:#656a73;--accent:#2166d1;--warn:#9a6700;--bad:#c4302b}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,"Segoe UI",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 8px}
+button{cursor:pointer;background:var(--panel)}button:hover{border-color:var(--accent)}button:disabled{opacity:.4;cursor:default}
+header,footer{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border-color:var(--line);border-style:solid;border-width:0 0 1px}
+footer{border-width:1px 0 0;color:var(--dim);font-size:12px}
+header .sep{width:1px;height:22px;background:var(--line)}
+#search{flex:1;min-width:160px}
+main{flex:1;display:grid;grid-template-columns:240px 1fr 280px;min-height:0}
+#tree,#side{overflow:auto;padding:8px;background:var(--panel)}
+#tree{border-right:1px solid var(--line)}#side{border-left:1px solid var(--line)}
+#grid{overflow:auto}
+.node{display:flex;gap:4px;padding:1px 4px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.node:hover,.node.sel{background:var(--bg)}.node i{width:12px;font-style:normal;color:var(--dim)}
+.node .n{margin-left:auto;color:var(--dim);font-size:12px}.node .n.bad{color:var(--warn)}
+.row{display:grid;grid-template-columns:minmax(140px,1fr) 2fr 2fr;gap:8px;padding:5px 8px;border-bottom:1px solid var(--line);border-left:4px solid var(--c,transparent)}
+.row.sel{background:var(--panel)}
+.row.head{position:sticky;top:0;background:var(--panel);font-weight:600;z-index:1}
+.key{font:12px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--c,var(--dim))}
+.ref{white-space:pre-wrap;overflow-wrap:anywhere}
+.row textarea{width:100%;resize:vertical;min-height:30px;field-sizing:content}
+.tag{display:inline-block;margin:2px 4px 0 0;padding:0 5px;border-radius:4px;border:1px solid var(--warn);color:var(--warn);font:11px/1.5 system-ui}
+.tag.missing{border-color:var(--bad);color:var(--bad)}
+.note{color:var(--dim);font:italic 12px/1.4 system-ui}
+#side h3{font-size:12px;color:var(--dim);margin:14px 0 4px}#side h3:first-child{margin-top:0}
+#side textarea{width:100%;min-height:70px}
+#empty{margin:12vh auto;max-width:460px;text-align:center;padding:16px}
+dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:min(520px,94vw);max-height:86vh}
+dialog table{width:100%;border-collapse:collapse}dialog td{padding:2px}dialog td input,dialog td select{width:100%}
+dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+@media(max-width:900px){main{grid-template-columns:1fr}#tree,#side{display:none}}
+summary{cursor:pointer;padding:8px;font-weight:600}
+.row img{max-width:100%;max-height:220px;image-rendering:pixelated;background:#8884}
+</style>
+</head>
+<body>
+<header>
+  <button id="open">Open files</button><button id="openDir">Open folder</button>
+  <button id="save" title="Ctrl+S">Save</button><button id="export">Export…</button><span class="sep"></span>
+  <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button><span class="sep"></span>
+  <label>Reference <select id="refLang"></select></label><label>Translate <select id="tgtLang"></select></label>
+  <input id="search" type="search" placeholder="Search keys and text in every language (Ctrl+F)">
+  <select id="filter"><option value="">All strings</option><option value="missing">Missing</option><option value="warn">With warnings</option><option value="changed">Unsaved</option></select>
+  <span class="sep"></span>
+  <button id="add">+ String</button><button id="addLang">+ Language</button>
+  <button id="info">File header</button><button id="colors">Colors</button><button id="glossary">Glossary</button><button id="theme" title="Light / dark">◐</button>
+</header>
+<main><nav id="tree"></nav><section id="grid"></section><aside id="side"></aside></main>
+<footer id="status">Ready</footer>
+<input id="pick" type="file" multiple accept=".lang,.zip,.csv,.json" hidden>
+<input id="pickDir" type="file" webkitdirectory hidden>
+<dialog id="dlg"></dialog>
+<script>/* LangForge core: no DOM here, so it can be tested with Node. */
+(function (root) {
+'use strict';
+const SECTION = /^\s*#\s*-{3,}\s*(.*?)\s*-{3,}\s*$/;
+
+/* Every line is kept as it was. Only edited lines are ever rewritten. */
+function parseLang(text) {
+  const bom = text.charCodeAt(0) === 0xFEFF;
+  if (bom) text = text.slice(1);
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text === '' ? [] : text.split(/\r?\n/).map(raw => {
+    const m = /^(\s*)([^#=\s][^=]*?)(\s*=)(.*)$/.exec(raw);
+    return m ? { key: m[2], pre: m[1] + m[2] + m[3], value: m[4] } : { raw };
+  });
+  return { bom, eol, lines };
+}
+const lineText = l => l.key === undefined ? l.raw : l.pre + l.value;
+const serialize = d => (d.bom ? '\uFEFF' : '') + d.lines.map(lineText).join(d.eol);
+
+const isComment = l => l && l.key === undefined && /^\s*#/.test(l.raw) && !SECTION.test(l.raw);
+
+/* key -> {i, value, section, comment, count}. The last duplicate wins. */
+function index(doc) {
+  const map = new Map();
+  let section = '', comment = [];
+  doc.lines.forEach((l, i) => {
+    if (l.key !== undefined) {
+      const prev = map.get(l.key);
+      map.set(l.key, { i, value: l.value, section, comment: comment.join('\n'), count: prev ? prev.count + 1 : 1 });
+      comment = [];
+    } else if (isComment(l)) comment.push(l.raw.replace(/^\s*#\s?/, ''));
+    else { const s = SECTION.exec(l.raw); if (s) section = s[1]; comment = []; }
+  });
+  return map;
+}
+
+function findKey(doc, key) {
+  for (let i = doc.lines.length - 1; i >= 0; i--) if (doc.lines[i].key === key) return i;
+  return -1;
+}
+
+/* Set a value. A missing key is placed next to its neighbour from the reference file. */
+function setValue(doc, key, value, ref) {
+  value = String(value).replace(/\r?\n/g, '\\n');
+  const at = findKey(doc, key);
+  if (at >= 0) { doc.lines[at].value = value; return; }
+  const line = { key, pre: key + '=', value };
+  if (ref) {
+    const r = findKey(ref, key);
+    for (let i = r - 1; i >= 0; i--) {
+      const k = ref.lines[i].key;
+      const j = k === undefined ? -1 : findKey(doc, k);
+      if (j >= 0) { doc.lines.splice(j + 1, 0, line); return; }
+    }
+  }
+  let end = doc.lines.length;
+  while (end && doc.lines[end - 1].key === undefined && doc.lines[end - 1].raw.trim() === '') end--;
+  doc.lines.splice(end, 0, line);
+  if (end === doc.lines.length - 1) doc.lines.push({ raw: '' });
+}
+
+function setComment(doc, key, text) {
+  let at = findKey(doc, key);
+  if (at < 0) return;
+  let start = at;
+  while (start && isComment(doc.lines[start - 1])) start--;
+  const add = text.trim() ? text.trim().split(/\r?\n/).map(t => ({ raw: '# ' + t })) : [];
+  doc.lines.splice(start, at - start, ...add);
+}
+
+function removeKey(doc, key) {
+  let at;
+  while ((at = findKey(doc, key)) >= 0) { setComment(doc, key, ''); doc.lines.splice(findKey(doc, key), 1); }
+}
+function renameKey(doc, from, to) {
+  for (const l of doc.lines) if (l.key === from) { l.pre = l.pre.replace(from, () => to); l.key = to; }
+}
+
+/* Decide what a set of paths means.
+   'folders': English/lang/gui.lang + Portuguese/lang/gui.lang
+   'files':   English.lang + Portuguese.lang
+   'single':  one language split into gui.lang, item.lang, ... */
+function detectLayout(files) {
+  const parts = files.map(f => f.path.split('/'));
+  let depth = 0;
+  while (parts.every(p => p.length > depth + 1 && p[depth] === parts[0][depth])) depth++;
+  const rest = parts.map(p => p.slice(depth));
+  if (rest.every(p => p.length > 1)) {
+    const langs = new Set(rest.map(p => p[0])), tails = rest.map(p => p.slice(1).join('/'));
+    if (langs.size > 1 && new Set(tails).size < tails.length) return { mode: 'folders', depth };
+  }
+  if (files.length === 1) return { mode: 'files', depth };
+  const sets = files.map(f => new Set(parseLang(f.text).lines.filter(l => l.key !== undefined).map(l => l.key)));
+  const base = sets.reduce((a, b) => a.size > b.size ? a : b);
+  const shared = sets.filter(s => s !== base).map(s => [...s].filter(k => base.has(k)).length / (s.size || 1));
+  const avg = shared.reduce((a, b) => a + b, 0) / shared.length;
+  return { mode: avg > 0.3 ? 'files' : 'single', depth };
+}
+
+/* -> { langs: {name: {category: {path, doc}}} } */
+function buildProject(files, mode, depth) {
+  const langs = Object.create(null);
+  for (const f of files) {
+    const p = f.path.split('/').slice(depth), file = p[p.length - 1].replace(/\.lang$/i, '');
+    let lang, cat;
+    if (mode === 'folders' && p.length > 1) { lang = p[0]; cat = p.slice(1).join('/').replace(/\.lang$/i, ''); }
+    else if (mode === 'single') { lang = 'Strings'; cat = p.join('/').replace(/\.lang$/i, ''); }
+    else { lang = file; cat = ''; }
+    (langs[lang] = langs[lang] || Object.create(null))[cat] = { path: f.path, doc: parseLang(f.text) };
+  }
+  return { mode, depth, langs };
+}
+
+const PLACEHOLDER = /%(?:\d+\$)?[-+0# ]*\d*(?:\.\d+)?[sdif%]|\{[\w.]*\}|§.|\\n|\[\/?[a-z_]+(?:=[^\]]*)?\]/g;
+const tokens = s => (s.match(PLACEHOLDER) || []).sort().join(' ');
+function checks(ref, value) {
+  if (value === undefined || (value === '' && ref)) return ['missing'];
+  const out = [];
+  if (ref !== undefined && ref !== null) {
+    if (tokens(ref) !== tokens(value)) out.push('placeholders differ');
+    if (ref && (/^\s/.test(ref) !== /^\s/.test(value) || /\s$/.test(ref) !== /\s$/.test(value))) out.push('edge spaces differ');
+    if (ref === value && /\p{L}{3}/u.test(value)) out.push('same as reference');
+  }
+  return out;
+}
+
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const head = text.split('\n')[0];
+  const d = [',', ';', '\t'].sort((a, b) => head.split(b).length - head.split(a).length)[0];
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"' && cell === '') q = true;
+    else if (c === d) { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x !== ''));
+}
+const toCSV = rows => '\uFEFF' + rows.map(r => r.map(c => /[",;\t\r\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\r\n');
+
+/* ---- zip (no libraries) ---- */
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function crc32(b) { let c = -1; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+
+async function unzip(buf) {
+  const v = new DataView(buf), u = new Uint8Array(buf);
+  let e = u.length - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('Not a zip file');
+  let p = v.getUint32(e + 16, true); const out = [];
+  for (let n = v.getUint16(e + 10, true); n > 0; n--) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true);
+    const off = v.getUint32(p + 42, true), name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    if (name.endsWith('/')) continue;
+    const start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+    let data = u.slice(start, start + size);
+    if (method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else if (method !== 0) throw new Error('Unsupported zip compression: ' + name);
+    out.push({ name, data });
+  }
+  return out;
+}
+function zip(entries) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const rec = (size, fields) => { const v = new DataView(new ArrayBuffer(size)); for (const [o, n, val] of fields) n === 2 ? v.setUint16(o, val, true) : v.setUint32(o, val, true); return new Uint8Array(v.buffer); };
+  for (const { name, data } of entries) {
+    const nm = enc.encode(name), crc = crc32(data), len = data.length;
+    const lh = rec(30, [[0,4,0x04034b50],[4,2,20],[6,2,0x800],[12,2,33],[14,4,crc],[18,4,len],[22,4,len],[26,2,nm.length]]);
+    central.push(rec(46, [[0,4,0x02014b50],[4,2,20],[6,2,20],[8,2,0x800],[14,2,33],[16,4,crc],[20,4,len],[24,4,len],[28,2,nm.length],[42,4,off]]), nm);
+    parts.push(lh, nm, data); off += 30 + nm.length + len;
+  }
+  const cs = central.reduce((a, b) => a + b.length, 0);
+  const end = rec(22, [[0,4,0x06054b50],[8,2,entries.length],[10,2,entries.length],[12,4,cs],[16,4,off]]);
+  return new Blob([...parts, ...central, end]);
+}
+
+const api = { parseLang, serialize, index, findKey, setValue, setComment, removeKey, renameKey, detectLayout, buildProject, checks, parseCSV, toCSV, unzip, zip };
+if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
+})(this);
+</script>
+<script>'use strict';
+const C = Core, $ = id => document.getElementById(id);
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lf.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lf.' + k, JSON.stringify(v)); } catch {} } };
+let P = null;                      // the open project
+let handles = new Map();           // path -> {handle, modified} for saving in place
+let undoStack = [], redoStack = [], dirty = new Set(), edited = new Set();
+let view = { cat: null, prefix: '', sel: null, limit: 200, open: new Set() };
+let settings = store.get('settings', { colors: [], glossary: [] });
+const saveSettings = () => store.set('settings', settings);
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k === 'style' ? e.style.cssText = v : k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k !== null && k !== undefined));
+  return e;
+}
+const say = m => $('status').textContent = m;
+const uid = (cat, key) => cat + '\u0000' + key;
+const file = (lang, cat) => P.langs[lang][cat];
+
+/* ---------- model ---------- */
+let cache = null;
+function indexes() {
+  if (!cache) cache = Object.fromEntries(Object.entries(P.langs).map(([l, cats]) => [l, Object.fromEntries(Object.entries(cats).map(([c, f]) => [c, C.index(f.doc)]))]));
+  return cache;
+}
+const get = (lang, cat, key) => indexes()[lang]?.[cat]?.get(key);
+/* All strings, in reference order first, then anything only other languages have. */
+function strings() {
+  const out = [], seen = new Set(), ix = indexes(), ref = $('refLang').value;
+  for (const l of [ref, ...Object.keys(ix).filter(l => l !== ref)])
+    for (const [cat, map] of Object.entries(ix[l] || {}))
+      for (const [key, e] of map) if (!seen.has(uid(cat, key))) {
+        seen.add(uid(cat, key));
+        out.push({ cat, key, group: cat || e.section || '(no section)' });
+      }
+  return out;
+}
+const isHeader = key => ['language', 'locale', 'translator'].includes(key) || (P.headerKeys || []).includes(key);
+function problems(s) {
+  const r = get($('refLang').value, s.cat, s.key), t = get($('tgtLang').value, s.cat, s.key);
+  if (isHeader(s.key)) return [];
+  const out = C.checks($('refLang').value === $('tgtLang').value ? undefined : r?.value, t?.value);
+  if (t?.count > 1) out.push('defined ' + t.count + ' times');
+  if (t && t.value.includes('=') && get($('tgtLang').value, s.cat, 'locale')) out.push('"=" breaks the Godot loader');
+  return out;
+}
+const colorOf = s => settings.colors.find(c => c.match && (uid(s.group, s.key).split('\u0000')[0] === c.match || s.key === c.match || s.key.startsWith(c.match + '.')))?.color;
+
+/* ---------- history: one snapshot per changed file ---------- */
+function change(label, targets, fn, tag) {
+  const before = targets.map(([l, c]) => ({ l, c, text: file(l, c) ? C.serialize(file(l, c).doc) : null, path: file(l, c)?.path }));
+  fn();
+  const items = before.map(b => ({ ...b, after: C.serialize(file(b.l, b.c).doc), path: file(b.l, b.c).path })).filter(i => i.after !== i.text);
+  if (!items.length) return;
+  const last = undoStack[undoStack.length - 1];
+  if (tag && last?.tag === tag && items.length === 1) last.items[0].after = items[0].after;
+  else undoStack.push({ label, tag, items });
+  if (undoStack.length > 500) undoStack.shift();
+  redoStack = [];
+  items.forEach(i => dirty.add(i.path));
+  touched();
+}
+function restore(from, to, side) {
+  const step = from.pop(); if (!step || !P) return;
+  for (const i of step.items) {
+    if (i.asset) setAsset(i.asset, i[side]);
+    else if (i[side] === null) { delete P.langs[i.l][i.c]; dirty.delete(i.path); }
+    else { P.langs[i.l] ||= {}; P.langs[i.l][i.c] = { path: i.path, doc: C.parseLang(i[side]) }; dirty.add(i.path); }
+  }
+  to.push(step); touched(); render(); say((side === 'text' ? 'Undid: ' : 'Redid: ') + step.label);
+}
+const undo = () => restore(undoStack, redoStack, 'text'), redo = () => restore(redoStack, undoStack, 'after');
+function touched() { cache = null; buttons(); scheduleRecovery(); }
+function buttons() {
+  $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length;
+  for (const id of ['save', 'export', 'add', 'addLang', 'info']) $(id).disabled = !P;
+  $('save').textContent = dirty.size ? `Save (${dirty.size})` : 'Save';
+}
+function ensureFile(lang, cat) {
+  if (file(lang, cat)) return file(lang, cat);
+  const sample = Object.keys(P.langs).find(l => P.langs[l][cat]);
+  const path = P.mode === 'folders' ? file(sample, cat).path.split('/').map((p, i) => i === P.depth ? lang : p).join('/')
+    : Object.values(Object.values(P.langs)[0])[0].path.replace(/[^/]*$/, (P.mode === 'single' ? cat : lang) + '.lang');
+  return P.langs[lang][cat] = { path, doc: { bom: false, eol: '\n', lines: [] } };
+}
+function write(cat, key, lang, value, tag) {
+  change('edit ' + key, [[lang, cat]], () => C.setValue(ensureFile(lang, cat).doc, key, value, file($('refLang').value, cat)?.doc), tag);
+}
+const allFiles = () => Object.entries(P.langs).flatMap(([l, cats]) => Object.keys(cats).map(c => [l, c]));
+const filesWith = (cat, key) => Object.keys(P.langs).filter(l => get(l, cat, key)).map(l => [l, cat]);
+
+/* ---------- opening ---------- */
+const decode = bytes => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+async function ingest(sources) {          // [{path, data: Uint8Array, handle?, modified?}]
+  const langFiles = [], extras = [], bad = [];
+  let fromZip = false;
+  const zips = sources.filter(s => /\.zip$/i.test(s.path)).length;
+  for (const s of sources) {
+    try {
+      if (/\.zip$/i.test(s.path)) {
+        fromZip = true;
+        let entries = await C.unzip(s.data.buffer);
+        if (zips > 1) {             // several packs: each zip becomes its own language folder
+          const top = entries[0]?.name.split('/')[0] + '/';
+          const strip = !/^(lang|title|font)\/$/i.test(top) && entries.every(z => z.name.startsWith(top)) ? top.length : 0;
+          const pack = s.path.split('/').pop().replace(/\.zip$/i, '');
+          entries = entries.map(z => ({ name: pack + '/' + z.name.slice(strip), data: z.data }));
+        }
+        for (const z of entries) /\.lang$/i.test(z.name) ? langFiles.push({ path: z.name, text: decode(z.data) }) : extras.push({ name: z.name, data: z.data });
+      } else if (/\.lang$/i.test(s.path)) langFiles.push({ path: s.path, text: decode(s.data), handle: s.handle, modified: s.modified });
+      else if (/\.csv$/i.test(s.path) && !s.path.includes('/')) { importCSV(decode(s.data), s.path); if (sources.length === 1) return; }
+      else if (/langforge\.json$/i.test(s.path)) { Object.assign(settings, JSON.parse(decode(s.data))); saveSettings(); if (P) render(); }
+      else extras.push({ name: s.path, data: s.data, handle: s.handle, modified: s.modified });
+    } catch (e) { bad.push(s.path + ' (' + (e instanceof TypeError ? 'not UTF-8' : e.message) + ')'); }
+  }
+  if (bad.length) alert('These were skipped and left untouched:\n' + bad.join('\n'));
+  if (!langFiles.length) return;
+  if (dirty.size && !confirm('Discard unsaved changes and open these files?')) return;
+  const det = C.detectLayout(langFiles);
+  if (langFiles.length > 1) {
+    const sel = el('select', {}, el('option', { value: 'files', textContent: 'Each file is a language (English.lang, French.lang)' }),
+      el('option', { value: 'folders', textContent: 'Each folder is a language (English/…, Portuguese/…)' }),
+      el('option', { value: 'single', textContent: 'One language split into categories (gui.lang, item.lang)' }));
+    sel.value = det.mode;
+    if (!await dialog('How are these ' + langFiles.length + ' files organised?', sel)) return;
+    det.mode = sel.value;
+  }
+  load(C.buildProject(langFiles, det.mode, det.depth), { fromZip, extras });
+  handles = new Map(langFiles.filter(f => f.handle).map(f => [f.path, { handle: f.handle, modified: f.modified }]));
+  say(`Opened ${langFiles.length} file(s). Nothing is written until you save.`);
+}
+function load(project, extra = {}) {
+  P = Object.assign(project, extra);
+  cache = null; undoStack = []; redoStack = []; dirty = new Set(); edited = new Set();
+  view = { cat: null, prefix: '', sel: null, limit: 200, open: new Set() };
+  const names = Object.keys(P.langs).sort();
+  const ref = names.find(n => /^(english|en([_-].*)?)$/i.test(n)) || names[0];
+  for (const [id, v] of [['refLang', ref], ['tgtLang', names.find(n => n !== ref) || ref]]) {
+    $(id).replaceChildren(...names.map(n => el('option', { value: n, textContent: n }))); $(id).value = v;
+  }
+  buttons(); render();
+}
+async function fromFile(f, path, handle) { return { path, data: new Uint8Array(await f.arrayBuffer()), handle, modified: f.lastModified }; }
+async function walk(dir, prefix, out) {
+  for await (const h of dir.values()) {
+    if (h.name.startsWith('.')) continue;
+    if (h.kind === 'directory') await walk(h, prefix + h.name + '/', out);
+    else if (!h.name.startsWith('.')) out.push(await fromFile(await h.getFile(), prefix + h.name, h));
+  }
+}
+$('open').onclick = async () => {
+  if (!window.showOpenFilePicker) return $('pick').click();
+  try { const hs = await showOpenFilePicker({ multiple: true }); await ingest(await Promise.all(hs.map(async h => fromFile(await h.getFile(), h.name, h)))); } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+};
+$('openDir').onclick = async () => {
+  if (!window.showDirectoryPicker) return $('pickDir').click();
+  try { const d = await showDirectoryPicker(), out = []; await walk(d, d.name + '/', out); await ingest(out); } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+};
+for (const id of ['pick', 'pickDir']) $(id).onchange = async e => {
+  const list = [...e.target.files];
+  await ingest(await Promise.all(list.map(f => fromFile(f, f.webkitRelativePath || f.name))));
+  e.target.value = '';
+};
+document.ondragover = e => e.preventDefault();
+document.ondrop = async e => { e.preventDefault(); await ingest(await Promise.all([...e.dataTransfer.files].map(f => fromFile(f, f.name)))); };
+
+/* ---------- saving ---------- */
+function download(name, blob) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const bytes = f => new TextEncoder().encode(C.serialize(f.doc));
+const projectFiles = () => allFiles().map(([l, c]) => file(l, c));
+const exportZip = () => download('localization.zip', C.zip([...projectFiles().map(f => ({ name: f.path, data: bytes(f) })), ...(P.extras || [])]));
+async function save() {
+  if (!P) return;
+  document.activeElement?.blur();
+  const changed = [...projectFiles().map(f => ({ path: f.path, data: bytes(f), handle: handles.get(f.path) })),
+    ...(P.extras || []).map(x => ({ path: x.name, data: x.data, handle: x.handle && x }))].filter(f => dirty.has(f.path));
+  if (!changed.length) return say('Nothing to save.');
+  try {
+    if (!P.fromZip && changed.every(f => f.handle)) {
+      for (const f of changed) {
+        const h = f.handle;
+        if ((await h.handle.getFile()).lastModified !== h.modified && !confirm(f.path + ' changed on disk since you opened it. Overwrite?')) continue;
+        const w = await h.handle.createWritable(); await w.write(f.data); await w.close();
+        h.modified = (await h.handle.getFile()).lastModified; dirty.delete(f.path);
+      }
+      say('Saved in place.');
+    } else {
+      if (P.fromZip || changed.length > 1) { exportZip(); say('Downloaded a zip with the whole project.'); }
+      else { download(changed[0].path.split('/').pop(), new Blob([changed[0].data])); say('Downloaded the edited file.'); }
+      dirty.clear();
+    }
+    if (!dirty.size) edited.clear();
+  } catch (e) { alert('Save failed, your edits are still here: ' + e.message); }
+  buttons(); scheduleRecovery();
+}
+
+/* ---------- CSV ---------- */
+function exportCSV() {
+  const names = Object.keys(P.langs);
+  const rows = strings().map(s => [s.cat, s.key, get($('refLang').value, s.cat, s.key)?.comment || '', ...names.map(l => get(l, s.cat, s.key)?.value ?? '')]);
+  download('localization.csv', new Blob([C.toCSV([['file', 'key', 'comment', ...names], ...rows])], { type: 'text/csv' }));
+}
+/* Columns: key, then one per language. "file" and "comment" are optional. Empty cells never erase text. */
+function importCSV(text, path) {
+  const [head, ...rows] = C.parseCSV(text);
+  const low = (head || []).map(h => h.trim().toLowerCase()), k = low.indexOf('key'), fc = low.indexOf('file'), cc = low.indexOf('comment');
+  if (k < 0) throw new Error('CSV needs a "key" column');
+  const cols = head.map((n, i) => [n.trim(), i]).filter(([n, i]) => n && ![k, fc, cc].includes(i));
+  const safe = n => { if (/[\\/]|\.\.|^__proto__$/.test(n)) throw new Error('Unsafe language name: ' + n); return n; };
+  cols.forEach(([n]) => safe(n));
+  if (!P) {
+    const files = cols.map(([n]) => ({ path: n + '.lang', text: '' }));
+    load(C.buildProject(files, 'files', 0));
+  }
+  cols.forEach(([n]) => P.langs[n] ||= Object.create(null));
+  let skipped = 0;
+  const targets = new Map(), jobs = [];
+  for (const r of rows) {
+    const key = r[k]?.trim(), cat = P.mode === 'files' ? '' : (r[fc] || '').trim();
+    if (!key || /[=\r\n]/.test(key) || key.startsWith('#') || (P.mode !== 'files' && !allFiles().some(([, c]) => c === cat))) { skipped++; continue; }
+    for (const [lang, i] of cols) if (r[i]) { jobs.push([lang, cat, key, r[i], r[cc]]); targets.set(uid(lang, cat), [lang, cat]); }
+  }
+  change('import ' + path, [...targets.values()], () => {
+    for (const [lang, cat, key, value, note] of jobs) {
+      const doc = ensureFile(lang, cat).doc, isNew = C.findKey(doc, key) < 0;
+      C.setValue(doc, key, value); if (isNew && note) C.setComment(doc, key, note);
+    }
+  });
+  const names = Object.keys(P.langs), keep = [$('refLang').value, $('tgtLang').value];
+  [$('refLang'), $('tgtLang')].forEach((s, i) => { s.replaceChildren(...names.map(n => el('option', { value: n, textContent: n }))); s.value = keep[i] || names[Math.min(i, names.length - 1)]; });
+  render(); say(`Imported ${jobs.length} values` + (skipped ? `, skipped ${skipped} rows` : '') + '. Undo reverts it.');
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  if (!P) {
+    $('grid').replaceChildren(el('div', { id: 'empty' }, el('h2', { textContent: 'Open something to translate' }),
+      el('p', { textContent: 'Drop .lang files, a .zip or a .csv here, or use Open folder for a whole language pack.' }),
+      el('p', { className: 'note', textContent: 'Your files stay on this computer.' })));
+    return;
+  }
+  const all = strings();
+  renderTree(all); view.assets ? renderAssets() : renderGrid(all); renderSide();
+}
+function renderTree(all) {
+  const tree = { kids: new Map(), n: 0, miss: 0 };
+  for (const s of all) {
+    const miss = get($('tgtLang').value, s.cat, s.key)?.value ? 0 : 1;
+    let node = tree; node.n++; node.miss += miss;
+    for (const part of [s.group, ...s.key.split('.').slice(0, -1)]) {
+      if (!node.kids.has(part)) node.kids.set(part, { kids: new Map(), n: 0, miss: 0 });
+      node = node.kids.get(part); node.n++; node.miss += miss;
+    }
+  }
+  const out = [];
+  const draw = (name, node, group, prefix, depth) => {
+    const id = depth ? uid(group, prefix) : 'all', open = !depth || view.open.has(id);
+    const active = depth ? view.cat === group && view.prefix === prefix : view.cat === null;
+    const color = depth ? settings.colors.find(c => c.match === (prefix || group))?.color : null;
+    out.push(el('div', { className: 'node' + (active ? ' sel' : ''), style: `padding-left:${depth * 12}px` + (color ? `;color:${color}` : ''), onclick: () => {
+      if (active && depth) view.open.has(id) ? view.open.delete(id) : view.open.add(id); else view.open.add(id);
+      view.assets = false; view.cat = depth ? group : null; view.prefix = prefix; view.limit = 200; render();
+    } }, el('i', { textContent: node.kids.size ? (open ? '▾' : '▸') : '' }), name,
+    el('span', { className: 'n' + (node.miss ? ' bad' : ''), textContent: node.miss ? node.miss + ' missing' : node.n })));
+    if (open) for (const [k, kid] of node.kids) draw(k, kid, depth ? group : k, depth > 1 ? prefix + '.' + k : depth ? k : '', depth + 1);
+  };
+  draw('All strings', tree, '', '', 0);
+  if (P.extras?.length) out.push(el('div', { className: 'node' + (view.assets ? ' sel' : ''), onclick: () => { view.assets = true; view.sel = null; render(); } },
+    el('i'), 'Images & text files', el('span', { className: 'n', textContent: P.extras.length })));
+  $('tree').replaceChildren(...out);
+}
+function visible(all) {
+  const q = $('search').value.toLowerCase(), f = $('filter').value;
+  return all.filter(s => {
+    if (view.cat !== null && !q && (s.group !== view.cat || (view.prefix && s.key !== view.prefix && !s.key.startsWith(view.prefix + '.')))) return false;
+    if (q && !s.key.toLowerCase().includes(q) && !Object.keys(P.langs).some(l => get(l, s.cat, s.key)?.value.toLowerCase().includes(q))) return false;
+    if (f === 'changed') return edited.has(uid(s.cat, s.key));
+    if (f) { const p = problems(s); return f === 'missing' ? p.includes('missing') : p.length > 0; }
+    return true;
+  });
+}
+function tags(box, s) { box.replaceChildren(...problems(s).map(p => el('span', { className: 'tag ' + (p === 'missing' ? p : ''), textContent: p }))); }
+function renderGrid(all) {
+  const rows = visible(all), ref = $('refLang').value, tgt = $('tgtLang').value;
+  const out = [el('div', { className: 'row head' }, el('div', { textContent: `Key (${rows.length})` }), el('div', { textContent: ref }), el('div', { textContent: tgt }))];
+  for (const s of rows.slice(0, view.limit)) {
+    const id = uid(s.cat, s.key), r = get(ref, s.cat, s.key), t = get(tgt, s.cat, s.key), color = colorOf(s);
+    const warn = el('div'); tags(warn, s);
+    let session = 0;
+    const box = el('textarea', { rows: 1, value: t?.value ?? '', spellcheck: true, 'aria-label': s.key });
+    const select = () => { if (view.sel?.id === id) return; view.sel = { ...s, id }; document.querySelectorAll('.row.sel').forEach(e => e.classList.remove('sel')); row.classList.add('sel'); renderSide(); };
+    box.onfocus = () => { session = performance.now(); select(); };
+    box.oninput = () => { edited.add(id); write(s.cat, s.key, tgt, box.value, `${tgt}|${id}|${session}`); tags(warn, s); };
+    box.onblur = () => { box.value = get(tgt, s.cat, s.key)?.value ?? ''; renderTree(strings()); };
+    box.onkeydown = e => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      if (e.shiftKey) { box.setRangeText('\\n', box.selectionStart, box.selectionEnd, 'end'); box.oninput(); }
+      else { const boxes = [...$('grid').querySelectorAll('textarea')]; boxes[boxes.indexOf(box) + 1]?.focus(); }
+    };
+    const row = el('div', { className: 'row' + (view.sel?.id === id ? ' sel' : ''), style: color ? `--c:${color}` : '', onclick: select },
+      el('div', {}, el('div', { className: 'key', textContent: s.key }), r?.comment ? el('div', { className: 'note', textContent: r.comment }) : null, warn),
+      el('div', { className: 'ref', textContent: r?.value ?? '—' }), box);
+    out.push(row);
+  }
+  if (rows.length > view.limit) out.push(el('button', { textContent: `Show more (${rows.length - view.limit} left)`, onclick: () => { view.limit += 200; renderGrid(strings()); } }));
+  $('grid').replaceChildren(...out);
+}
+function renderSide() {
+  const s = view.sel;
+  if (!s || !strings().some(x => uid(x.cat, x.key) === s.id)) return $('side').replaceChildren(el('p', { className: 'note', textContent: 'Select a string to see its comment, glossary matches and other languages.' }));
+  const ref = $('refLang').value, r = get(ref, s.cat, s.key);
+  const note = el('textarea', { value: r?.comment || '', placeholder: 'Context for translators, e.g. "shown when the player dies"', disabled: !r });
+  note.onchange = () => { edited.add(s.id); change('comment ' + s.key, [[ref, s.cat]], () => C.setComment(file(ref, s.cat).doc, s.key, note.value)); renderGrid(strings()); };
+  const tgt = $('tgtLang').value;
+  const hits = settings.glossary.filter(g => g.term && (r?.value || '').toLowerCase().includes(g.term.toLowerCase()));
+  $('side').replaceChildren(
+    el('div', { className: 'key', textContent: s.key }),
+    el('h3', { textContent: `Comment (saved in ${ref})` }), note,
+    el('h3', { textContent: 'Glossary' }), ...(hits.length ? hits.map(g => el('p', {}, el('b', { textContent: g.term }), ' → ' + (g[tgt] || '(no ' + tgt + ' term yet)'), g.note ? el('div', { className: 'note', textContent: g.note }) : null)) : [el('p', { className: 'note', textContent: 'No terms in this string.' })]),
+    el('h3', { textContent: 'All languages' }), ...Object.keys(P.langs).map(l => el('p', {}, el('b', { textContent: l + ': ' }), get(l, s.cat, s.key)?.value || '—')),
+    el('h3', { textContent: 'Key' }),
+    el('button', { textContent: 'Rename', onclick: () => renameString(s) }), ' ', el('button', { textContent: 'Delete', onclick: () => deleteString(s) }));
+}
+
+/* ---------- images and text files ---------- */
+const asset = name => (P.extras || []).find(x => x.name === name);
+function setAsset(name, data) {
+  const x = asset(name);
+  if (data === null) P.extras = P.extras.filter(y => y !== x);
+  else if (x) x.data = data; else P.extras.push({ name, data });
+  data === null ? dirty.delete(name) : dirty.add(name);
+}
+function changeAsset(name, data, tag) {
+  const last = undoStack[undoStack.length - 1], before = asset(name)?.data ?? null;
+  if (tag && last?.tag === tag) last.items[0].after = data;
+  else undoStack.push({ label: 'edit ' + name, tag, items: [{ asset: name, text: before, after: data }] });
+  redoStack = []; setAsset(name, data); touched();
+}
+let urls = [];
+function preview(name, editable) {
+  const x = asset(name);
+  if (!x) return el('p', { className: 'note', textContent: 'Not translated yet' });
+  if (/\.(png|jpe?g|gif|webp)$/i.test(name)) {
+    const url = URL.createObjectURL(new Blob([x.data])); urls.push(url);
+    const size = el('div', { className: 'note' });
+    const img = el('img', { src: url, loading: 'lazy', alt: name, onload: () => size.textContent = `${img.naturalWidth} × ${img.naturalHeight}` });
+    return el('div', {}, img, size);
+  }
+  let text;
+  try { text = decode(x.data); if (text.includes('\0')) throw 0; } catch { return el('p', { className: 'note', textContent: 'Binary file, kept as it is' }); }
+  const bom = text.startsWith('\uFEFF') ? '\uFEFF' : '', crlf = text.includes('\r\n'), session = performance.now();
+  const box = el('textarea', { value: text.slice(bom.length), rows: 8, readOnly: !editable, 'aria-label': name });
+  box.oninput = () => changeAsset(name, new TextEncoder().encode(bom + (crlf ? box.value.replace(/\n/g, '\r\n') : box.value)), name + session);
+  return box;
+}
+function replaceAsset(name) {
+  const input = el('input', { type: 'file', accept: '.' + name.split('.').pop() });
+  input.onchange = async () => { if (input.files[0]) { changeAsset(name, new Uint8Array(await input.files[0].arrayBuffer())); render(); } };
+  input.click();
+}
+function renderAssets() {
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  const ref = $('refLang').value, tgt = $('tgtLang').value, pairs = new Map();
+  for (const x of P.extras || []) {
+    const parts = x.name.split('/');
+    if (P.mode === 'folders' && parts.length > P.depth + 1 && P.langs[parts[P.depth]]) {
+      if (![ref, tgt].includes(parts[P.depth])) continue;
+      const as = l => parts.map((p, i) => i === P.depth ? l : p).join('/');
+      pairs.set(parts.slice(P.depth + 1).join('/'), [as(ref), as(tgt)]);
+    } else pairs.set(x.name, [null, x.name]);
+  }
+  const folders = new Map();
+  for (const [rel, pair] of [...pairs].sort()) {
+    const dir = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '(top level)';
+    folders.set(dir, [...(folders.get(dir) || []), [rel, pair]]);
+  }
+  $('grid').replaceChildren(...[...folders].map(([dir, list]) => {
+    const box = el('details', {}, el('summary', { textContent: `${dir} (${list.length})` }));
+    const fill = () => {
+      if (!box.open || box.children.length > 1) return;
+      for (const [rel, [r, t]] of list) box.append(el('div', { className: 'row' },
+        el('div', {}, el('div', { className: 'key', textContent: rel }), el('button', { textContent: asset(t) ? 'Replace…' : 'Add…', onclick: () => replaceAsset(t) })),
+        el('div', {}, r && r !== t ? preview(r, false) : null), el('div', {}, preview(t, true))));
+    };
+    box.ontoggle = fill; box.open = list.length <= 20; fill();
+    return box;
+  }));
+}
+
+/* ---------- dialogs ---------- */
+function dialog(title, body, ok = 'OK') {
+  const d = $('dlg');
+  d.replaceChildren(el('form', { method: 'dialog' }, el('h3', { textContent: title }), body,
+    el('div', { className: 'actions' }, el('button', { value: '', textContent: 'Cancel', formNoValidate: true }), el('button', { value: 'ok', textContent: ok }))));
+  d.returnValue = ''; d.showModal();
+  d.querySelector('input,select')?.focus();
+  return new Promise(res => d.onclose = () => res(d.returnValue === 'ok'));
+}
+const goodKey = k => k && !/[=\r\n]/.test(k) && !k.startsWith('#');
+async function addString() {
+  const cats = [...new Set(allFiles().map(([, c]) => c))];
+  const sel = el('select', {}, ...cats.map(c => el('option', { value: c, textContent: c || 'Language file' })));
+  if (view.cat && cats.includes(view.cat)) sel.value = view.cat;
+  const key = el('input', { value: view.prefix ? view.prefix + '.' : '', placeholder: 'ui.pause.buttons.continue', size: 40 });
+  const val = el('input', { placeholder: 'Reference text', size: 40 });
+  if (!await dialog('New string', el('div', {}, sel, ' ', key, ' ', val), 'Add')) return;
+  const cat = sel.value, k = key.value.trim(), ref = $('refLang').value;
+  if (!goodKey(k)) return alert('A key cannot be empty, contain "=" or start with "#".');
+  if (filesWith(cat, k).length) return alert('That key already exists.');
+  edited.add(uid(cat, k)); write(cat, k, ref, val.value);
+  view.sel = { cat, key: k, id: uid(cat, k) }; $('search').value = k; render();
+}
+async function renameString(s) {
+  const input = el('input', { value: s.key, size: 40 });
+  if (!await dialog('Rename in every language', input, 'Rename')) return;
+  const to = input.value.trim();
+  if (to === s.key) return;
+  if (!goodKey(to) || filesWith(s.cat, to).length) return alert('Invalid name, or that key already exists.');
+  change('rename ' + s.key, filesWith(s.cat, s.key), () => filesWith(s.cat, s.key).forEach(([l, c]) => C.renameKey(file(l, c).doc, s.key, to)));
+  edited.add(uid(s.cat, to)); view.sel = null; render();
+}
+async function deleteString(s) {
+  if (!await dialog(`Delete "${s.key}" from every language?`, el('p', { textContent: 'You can undo this.' }), 'Delete')) return;
+  const targets = filesWith(s.cat, s.key);
+  change('delete ' + s.key, targets, () => targets.forEach(([l, c]) => C.removeKey(file(l, c).doc, s.key)));
+  view.sel = null; render();
+}
+async function addLanguage() {
+  const input = el('input', { placeholder: 'Spanish' });
+  if (P.mode === 'single') return alert('This project is one language split into categories. Open the language packs\' parent folder to manage several.');
+  if (!await dialog('New language (starts empty, filled as you translate)', input, 'Add')) return;
+  const name = input.value.trim();
+  if (!name || /[\\/:*?"<>|]|\.\.|^__proto__$/.test(name) || P.langs[name]) return alert('Choose a new, valid name.');
+  P.langs[name] = Object.create(null); cache = null;
+  for (const id of ['refLang', 'tgtLang']) $(id).append(el('option', { value: name, textContent: name }));
+  $('tgtLang').value = name; render();
+}
+async function editHeader() {
+  const lang = $('tgtLang').value, cat = Object.keys(P.langs[lang])[0] ?? Object.keys(P.langs[$('refLang').value])[0];
+  const fields = settings.headerKeys || ['language', 'locale', 'translator'];
+  const names = el('input', { value: fields.join(', '), size: 40 });
+  const inputs = fields.map(k => [k, el('input', { value: get(lang, cat, k)?.value || '' })]);
+  if (!await dialog(`Header of ${lang}` + (cat ? ' / ' + cat : ''), el('div', {}, el('table', {}, ...inputs.map(([k, i]) => el('tr', {}, el('td', { textContent: k }), el('td', {}, i)))), el('p', { className: 'note', textContent: 'Header fields (applied next time you open this window):' }), names), 'Apply')) return;
+  change('edit header', [[lang, cat]], () => {
+    const doc = ensureFile(lang, cat).doc;
+    const fresh = inputs.filter(([k, i]) => i.value && C.findKey(doc, k) < 0);
+    inputs.filter(([k]) => C.findKey(doc, k) >= 0).forEach(([k, i]) => C.setValue(doc, k, i.value));
+    if (fresh.length) doc.lines.unshift({ raw: '# --------   Translation   ---------' }, ...fresh.map(([k, i]) => ({ key: k, pre: k + '=', value: i.value })), { raw: '' });
+  });
+  settings.headerKeys = names.value.split(',').map(x => x.trim()).filter(goodKey); saveSettings(); render();
+}
+/* Editable list used by colours and glossary. */
+async function table(title, items, cols) {
+  const body = el('table');
+  const rows = [];
+  const add = item => {
+    const inputs = cols.map(c => el('input', { type: c.type || 'text', value: item[c.id] || (c.type === 'color' ? '#e06c75' : ''), placeholder: c.label }));
+    const tr = el('tr', {}, ...inputs.map(i => el('td', {}, i)), el('td', {}, el('button', { type: 'button', textContent: '✕', onclick: () => { tr.remove(); rows.splice(rows.indexOf(entry), 1); } })));
+    const entry = { item, inputs }; rows.push(entry); body.append(tr);
+  };
+  items.forEach(add);
+  const ok = await dialog(title, el('div', {}, body, el('button', { type: 'button', textContent: '+ Add', onclick: () => add({}) }), ' ',
+    el('button', { type: 'button', textContent: 'Export settings file', onclick: () => download('langforge.json', new Blob([JSON.stringify(settings, null, 2)])) })), 'Apply');
+  return ok ? rows.map(r => Object.assign({ ...r.item }, Object.fromEntries(cols.map((c, i) => [c.id, r.inputs[i].value.trim()])))).filter(x => x[cols[0].id]) : null;
+}
+$('colors').onclick = async () => {
+  const r = await table('Colors: a section, file or key prefix (ui, Dialogue, todor)', settings.colors, [{ id: 'match', label: 'ui' }, { id: 'color', label: 'color', type: 'color' }]);
+  if (r) { settings.colors = r; saveSettings(); render(); }
+};
+$('glossary').onclick = async () => {
+  const langs = P ? Object.keys(P.langs).filter(l => l !== $('refLang').value) : [];
+  const r = await table('Glossary: names that must stay consistent', settings.glossary, [{ id: 'term', label: 'Term' }, ...langs.map(l => ({ id: l, label: l })), { id: 'note', label: 'Note' }]);
+  if (r) { settings.glossary = r; saveSettings(); render(); }
+};
+$('export').onclick = async () => {
+  const sel = el('select', {}, el('option', { value: 'zip', textContent: 'All .lang files as a zip' }), el('option', { value: 'csv', textContent: 'CSV (all languages side by side)' }));
+  if (await dialog('Export', sel, 'Download')) sel.value === 'zip' ? exportZip() : exportCSV();
+};
+
+/* ---------- crash recovery ---------- */
+function db(mode, fn) {
+  return new Promise((res, rej) => {
+    const open = indexedDB.open('langforge', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('s');
+    open.onerror = () => rej(open.error);
+    open.onsuccess = () => { const tx = open.result.transaction('s', mode), r = fn(tx.objectStore('s')); tx.oncomplete = () => { open.result.close(); res(r.result); }; tx.onerror = () => rej(tx.error); };
+  });
+}
+let timer;
+function writeRecovery() {
+  if (!P) return;
+  const snap = dirty.size ? { when: Date.now(), mode: P.mode, depth: P.depth, fromZip: P.fromZip, extras: P.extras, dirty: [...dirty], files: allFiles().map(([l, c]) => ({ l, c, path: file(l, c).path, text: C.serialize(file(l, c).doc) })) } : null;
+  db('readwrite', s => snap ? s.put(snap, 'recovery') : s.delete('recovery')).catch(() => say('Auto-recovery is not available in this browser. Save often.'));
+}
+function scheduleRecovery() { clearTimeout(timer); timer = setTimeout(writeRecovery, 600); }
+async function recover() {
+  const snap = await db('readonly', s => s.get('recovery')).catch(() => null);
+  if (!snap || !await dialog('Recover unsaved work from ' + new Date(snap.when).toLocaleString() + '?', el('p', { textContent: snap.dirty.join(', ') }), 'Recover')) return;
+  const langs = Object.create(null);
+  for (const f of snap.files) (langs[f.l] ||= Object.create(null))[f.c] = { path: f.path, doc: C.parseLang(f.text) };
+  load({ mode: snap.mode, depth: snap.depth, langs }, { fromZip: snap.fromZip, extras: snap.extras });
+  dirty = new Set(snap.dirty); handles = new Map(); buttons(); say('Recovered. Save will download the files.');
+}
+
+/* ---------- wiring ---------- */
+$('save').onclick = save; $('undo').onclick = undo; $('redo').onclick = redo; $('add').onclick = addString; $('addLang').onclick = addLanguage; $('info').onclick = editHeader;
+$('refLang').onchange = $('tgtLang').onchange = () => { view.limit = 200; render(); };
+$('search').oninput = $('filter').onchange = () => { view.limit = 200; view.assets = false; if (P) renderGrid(strings()); };
+$('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; store.set('theme', t); };
+document.documentElement.dataset.theme = store.get('theme', 'dark');
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || $('dlg').open) return;
+  const k = e.key.toLowerCase(), typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+  if (k === 's') { e.preventDefault(); save(); }
+  else if (k === 'f') { e.preventDefault(); $('search').focus(); }
+  else if (!typing && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (!typing && k === 'y') { e.preventDefault(); redo(); }
+});
+window.addEventListener('beforeunload', e => { if (dirty.size) { writeRecovery(); e.preventDefault(); e.returnValue = ''; } });
+buttons(); render(); recover();
+</script>
+</body>
+</html>
