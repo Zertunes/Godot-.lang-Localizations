@@ -31,3 +31,21 @@ test('csv and zip survive a round trip', async () => {
   const out = await C.unzip(await C.zip([{ name: 'é/a.lang', data }]).arrayBuffer());
   assert.strictEqual(out[0].name, 'é/a.lang'); assert.deepStrictEqual([...out[0].data], [...data]);
 });
+
+const cats = '# ---- A ----\na=1\n# note b\nb=2\n\n\n# ---- B ----\nc=3\n';
+test('reorder strings and categories', () => {
+  let d = C.parseLang(cats); C.moveBefore(d, ['b'], ['a']);
+  assert.strictEqual(C.serialize(d), '# ---- A ----\n# note b\nb=2\na=1\n\n\n# ---- B ----\nc=3\n');
+  d = C.parseLang(cats); C.moveSection(d, 'B', 'A');
+  assert.strictEqual(C.serialize(d), '# ---- B ----\nc=3\n\n\n# ---- A ----\na=1\n# note b\nb=2\n');
+  d = C.parseLang(cats); C.moveToSection(d, ['b'], 'B');
+  assert.strictEqual(C.serialize(d), '# ---- A ----\na=1\n\n\n# ---- B ----\nc=3\n# note b\nb=2\n');
+  C.addSection(d, 'New'); C.renameSection(d, 'New', 'Z'); assert.deepStrictEqual(C.sections(d), ['A', 'B', 'Z']);
+});
+test('excel, semicolon csv and po round trips', async () => {
+  const rows = [['key', 'en', 'pt'], ['a', ' <b> & "q" ', '=1+1'], ['b', '', 'Olá;\nx']];
+  assert.deepStrictEqual(await C.parseXLSX(await C.toXLSX(rows).arrayBuffer()), rows);
+  assert.deepStrictEqual(C.parseCSV(C.toCSV(rows, ';')), rows);
+  const po = C.parsePO(C.toPO([{ context: 'gui|a', source: 's', text: 'say "x"\\n\ny', comment: 'c' }], 'Português'));
+  assert.deepStrictEqual(po, { language: 'Português', entries: [{ context: 'gui|a', text: 'say "x"\\n\ny' }] });
+});

@@ -7,20 +7,23 @@
 <style>/*STYLE*/</style>
 </head>
 <body>
-<header>
-  <button id="open">Open files</button><button id="openDir">Open folder</button>
-  <button id="save" title="Ctrl+S">Save</button><button id="export">Export…</button><span class="sep"></span>
-  <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button><span class="sep"></span>
-  <label>Reference <select id="refLang"></select></label><label>Translate <select id="tgtLang"></select></label>
-  <input id="search" type="search" placeholder="Search keys and text in every language (Ctrl+F)">
-  <select id="filter"><option value="">All strings</option><option value="missing">Missing</option><option value="warn">With warnings</option><option value="changed">Unsaved</option></select>
-  <span class="sep"></span>
-  <button id="add">+ String</button><button id="addLang">+ Language</button>
-  <button id="info">File header</button><button id="colors">Colors</button><button id="glossary">Glossary</button><button id="theme" title="Light / dark">◐</button>
+<nav id="menubar"></nav>
+<header id="toolbar">
+  <div class="group" id="gFile"></div>
+  <div class="group" id="gHistory"></div>
+  <div class="group langs"><select id="refLang" aria-label="Reference language" title="Reference: the language you read from"></select><span id="swapSlot"></span><select id="tgtLang" aria-label="Translation language" title="The language you are editing"></select></div>
+  <div class="group" id="gAdd"></div>
+  <div class="group search"><input id="search" type="search" placeholder="Search keys and text  (Ctrl+F)"><select id="filter" title="Show only…"><option value="">All strings</option><option value="missing">Missing</option><option value="warn">With warnings</option><option value="changed">Unsaved</option></select></div>
 </header>
-<main><nav id="tree"></nav><section id="grid"></section><aside id="side"></aside></main>
+<main>
+  <nav id="left"><div id="treeBar"></div><div id="tree" tabindex="0" role="tree" aria-label="Keys"></div></nav>
+  <div id="splitter"></div>
+  <section id="grid"></section>
+  <aside id="side"></aside>
+</main>
+<div id="focus" hidden></div>
 <footer id="status">Ready</footer>
-<input id="pick" type="file" multiple accept=".lang,.zip,.csv,.json" hidden>
+<input id="pick" type="file" multiple hidden>
 <input id="pickDir" type="file" webkitdirectory hidden>
 <dialog id="dlg"></dialog>
 <script>/*CORE*/</script>

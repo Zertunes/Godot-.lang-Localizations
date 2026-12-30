@@ -100,12 +100,15 @@ function detectLayout(files) {
 /* -> { langs: {name: {category: {path, doc}}} } */
 function buildProject(files, mode, depth) {
   const langs = Object.create(null);
+  /* A category is the file name, wherever the file sits (lang/gui.lang, lang/done/gui.lang). */
+  const base = p => p[p.length - 1].replace(/\.lang$/i, ''), times = new Map();
+  for (const f of files) { const p = f.path.split('/').slice(depth), k = p[0] + '/' + base(p); times.set(k, (times.get(k) || 0) + 1); }
   for (const f of files) {
     const p = f.path.split('/').slice(depth), file = p[p.length - 1].replace(/\.lang$/i, '');
     let lang, cat;
-    if (mode === 'folders' && p.length > 1) { lang = p[0]; cat = p.slice(1).join('/').replace(/\.lang$/i, ''); }
+    if (mode === 'folders' && p.length > 1) { lang = p[0]; cat = times.get(lang + '/' + base(p)) === 1 ? base(p) : p.slice(1).join('/').replace(/\.lang$/i, ''); }
     else if (mode === 'single') { lang = 'Strings'; cat = p.join('/').replace(/\.lang$/i, ''); }
-    else { lang = file; cat = ''; }
+    else { lang = langs[file] ? p.join('/').replace(/\.lang$/i, '') : file; cat = ''; }
     (langs[lang] = langs[lang] || Object.create(null))[cat] = { path: f.path, doc: parseLang(f.text) };
   }
   return { mode, depth, langs };
@@ -126,8 +129,10 @@ function checks(ref, value) {
 
 function parseCSV(text) {
   text = text.replace(/^\uFEFF/, '');
+  const sep = /^sep=(.)\r?\n/i.exec(text);
+  if (sep) text = text.slice(sep[0].length);
   const head = text.split('\n')[0];
-  const d = [',', ';', '\t'].sort((a, b) => head.split(b).length - head.split(a).length)[0];
+  const d = sep ? sep[1] : [',', ';', '\t'].sort((a, b) => head.split(b).length - head.split(a).length)[0];
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -140,7 +145,131 @@ function parseCSV(text) {
   if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
   return rows.filter(r => r.some(x => x !== ''));
 }
-const toCSV = rows => '\uFEFF' + rows.map(r => r.map(c => /[",;\t\r\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\r\n');
+const toCSV = (rows, d = ',', bom = true) => (bom ? '\uFEFF' : '') + rows.map(r => r.map(c => /[",;\t\r\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(d)).join('\r\n');
+
+/* ---- categories (# ---- headers) and ordering ---- */
+const sectionName = l => { if (l.key !== undefined) return null; const m = SECTION.exec(l.raw); return m ? m[1] : null; };
+const sections = doc => [...new Set(doc.lines.map(sectionName).filter(n => n !== null))];
+const headerAt = (doc, name) => doc.lines.findIndex(l => sectionName(l) === name);
+const blank = l => l && l.key === undefined && l.raw.trim() === '';
+function addSection(doc, name) {
+  if (headerAt(doc, name) >= 0) return;
+  while (doc.lines.length && blank(doc.lines[doc.lines.length - 1])) doc.lines.pop();
+  if (doc.lines.length) doc.lines.push({ raw: '' }, { raw: '' });
+  doc.lines.push({ raw: '# --------   ' + name + '   ---------' }, { raw: '' });
+}
+function renameSection(doc, from, to) { for (const l of doc.lines) if (sectionName(l) === from) l.raw = '# --------   ' + to + '   ---------'; }
+function removeSectionHeader(doc, name) { const i = headerAt(doc, name); if (i >= 0) doc.lines.splice(i, 1); }
+/* Cut the lines of these keys, each with its comment, keeping their order. */
+function takeKeys(doc, keys) {
+  const taken = [], kept = []; let pending = [];
+  for (const l of doc.lines) {
+    if (isComment(l)) { pending.push(l); continue; }
+    if (l.key !== undefined && keys.has(l.key)) taken.push(...pending, l); else kept.push(...pending, l);
+    pending = [];
+  }
+  doc.lines = kept.concat(pending);
+  return taken;
+}
+/* Move `keys` in front of the first of `anchors`. */
+function moveBefore(doc, keys, anchors) {
+  const set = new Set(keys), goal = new Set(anchors);
+  if (!doc.lines.some(l => set.has(l.key)) || !doc.lines.some(l => goal.has(l.key))) return;
+  const block = takeKeys(doc, set);
+  let at = doc.lines.findIndex(l => goal.has(l.key));
+  while (at > 0 && isComment(doc.lines[at - 1])) at--;
+  doc.lines.splice(at, 0, ...block);
+}
+/* Move `keys` to the end of a category ('' = above the first header). */
+function moveToSection(doc, keys, name) {
+  const set = new Set(keys);
+  if (!doc.lines.some(l => set.has(l.key))) return;
+  const block = takeKeys(doc, set);
+  if (name) addSection(doc, name);
+  const start = name ? headerAt(doc, name) + 1 : 0;
+  let end = start;
+  while (end < doc.lines.length && sectionName(doc.lines[end]) === null) end++;
+  while (end > start && blank(doc.lines[end - 1])) end--;
+  doc.lines.splice(end, 0, ...block);
+}
+/* Move a whole category (header and contents) in front of another. */
+function moveSection(doc, name, before) {
+  const from = headerAt(doc, name);
+  if (from < 0 || headerAt(doc, before) < 0 || name === before) return;
+  const newline = doc.lines.length && blank(doc.lines[doc.lines.length - 1]);
+  let end = from + 1;
+  while (end < doc.lines.length && sectionName(doc.lines[end]) === null) end++;
+  const block = doc.lines.splice(from, end - from);
+  while (block.length && blank(block[block.length - 1])) block.pop();
+  block.push({ raw: '' }, { raw: '' });
+  doc.lines.splice(headerAt(doc, before), 0, ...block);
+  while (doc.lines.length && blank(doc.lines[doc.lines.length - 1])) doc.lines.pop();
+  if (newline) doc.lines.push({ raw: '' });
+}
+
+/* ---- Excel ---- */
+const xmlEsc = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r/g, '&#13;');
+const xmlDec = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[e.toLowerCase()]);
+const column = i => (i >= 26 ? column(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + i % 26);
+function toXLSX(rows) {
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const main = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const cols = rows[0].map((h, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (i < 2 ? 28 : 48) + '" customWidth="1"/>').join('');
+  const data = rows.map((r, y) => '<row r="' + (y + 1) + '">' + r.map((c, x) => '<c r="' + column(x) + (y + 1) + '" t="inlineStr" s="' + (y ? 1 : 2) + '"><is><t xml:space="preserve">' + xmlEsc(c) + '</t></is></c>').join('') + '</row>').join('');
+  const files = {
+    '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + type + 'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="' + type + 'worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="' + type + 'styles+xml"/></Types>',
+    '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml': '<workbook ' + main + ' xmlns:r="' + rel + '"><sheets><sheet name="Localization" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + rel + '/styles" Target="styles.xml"/></Relationships>',
+    'xl/styles.xml': '<styleSheet ' + main + '><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf xfId="0"/><xf xfId="0" numFmtId="49" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf xfId="0" fontId="1" applyFont="1"/></cellXfs></styleSheet>',
+    'xl/worksheets/sheet1.xml': '<worksheet ' + main + '><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + cols + '</cols><sheetData>' + data + '</sheetData></worksheet>'
+  };
+  return zip(Object.entries(files).map(([name, text]) => ({ name, data: new TextEncoder().encode(head + text) })));
+}
+async function parseXLSX(buf) {
+  const files = new Map((await unzip(buf)).map(f => [f.name, new TextDecoder().decode(f.data)]));
+  const text = xml => [...xml.replace(/<rPh[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m => xmlDec(m[1])).join('');
+  const shared = [...(files.get('xl/sharedStrings.xml') || '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => text(m[1]));
+  const name = [...files.keys()].filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0];
+  if (!name) throw new Error('No worksheet found');
+  const rows = [];
+  for (const r of files.get(name).matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+    const row = [];
+    for (const c of (r[1] || '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      const ref = /\br="([A-Z]+)/.exec(c[1]), t = /\bt="(\w+)"/.exec(c[1])?.[1], body = c[2] || '';
+      const x = ref ? [...ref[1]].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1 : row.length;
+      const v = xmlDec(/<v>([\s\S]*?)<\/v>/.exec(body)?.[1] || '');
+      row[x] = t === 's' ? shared[+v] || '' : t === 'inlineStr' ? text(body) : v;
+    }
+    rows.push(Array.from(row, v => v || ''));
+  }
+  return rows.filter(r => r.some(Boolean));
+}
+
+/* ---- gettext PO ---- */
+const poQuote = s => '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\t/g, '\\t').replace(/\r/g, '\\r') + '"';
+const toPO = (entries, language) => 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n' + poQuote('X-Language-Name: ' + language + '\n') + '\n\n' +
+  entries.map(e => (e.comment ? e.comment.split('\n').map(c => '#. ' + c + '\n').join('') : '') + 'msgctxt ' + poQuote(e.context) + '\nmsgid ' + poQuote(e.source) + '\nmsgstr ' + poQuote(e.text) + '\n').join('\n');
+function parsePO(text) {
+  const out = []; let e = {}, field = null, language = '';
+  const unquote = s => s.slice(1, -1).replace(/\\(.)/g, (m, c) => ({ n: '\n', t: '\t', r: '\r' })[c] || c);
+  const flush = () => {
+    if (e.msgctxt !== undefined && !e.fuzzy) out.push({ context: e.msgctxt, text: e.msgstr || '' });
+    else if (e.msgid === '') language = /X-Language-Name: (.*)/.exec(e.msgstr || '')?.[1] || '';
+    e = {}; field = null;
+  };
+  for (const line of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    const m = /^(msgctxt|msgid|msgstr)\s+(".*")\s*$/.exec(line);
+    if (m) { e[field = m[1]] = unquote(m[2]); }
+    else if (field && /^".*"\s*$/.test(line)) e[field] += unquote(line.trim());
+    else if (line.startsWith('#,') && line.includes('fuzzy')) e.fuzzy = true;
+    else if (line.trim() === '') flush();
+  }
+  flush();
+  return { language, entries: out };
+}
 
 /* ---- zip (no libraries) ---- */
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
@@ -179,6 +308,6 @@ function zip(entries) {
   return new Blob([...parts, ...central, end]);
 }
 
-const api = { parseLang, serialize, index, findKey, setValue, setComment, removeKey, renameKey, detectLayout, buildProject, checks, parseCSV, toCSV, unzip, zip };
+const api = { parseLang, serialize, index, findKey, setValue, setComment, removeKey, renameKey, detectLayout, buildProject, checks, parseCSV, toCSV, unzip, zip, sections, addSection, renameSection, removeSectionHeader, moveBefore, moveToSection, moveSection, toXLSX, parseXLSX, toPO, parsePO };
 if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);
