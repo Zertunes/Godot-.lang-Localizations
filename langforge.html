@@ -6,7 +6,7 @@
 <title>LangForge</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%234479e6%27/%3E%3Cpath d=%27M12 17a5 5 0 0 1 5-5h30a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H29L17 54V44a5 5 0 0 1-5-5z%27 fill=%27%23fff%27/%3E%3Cg fill=%27none%27 stroke=%27%234479e6%27 stroke-width=%274%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M27 19c-6 0-2 9-7 9 5 0 1 9 7 9M37 19c6 0 2 9 7 9-5 0-1 9-7 9%27/%3E%3C/g%3E%3C/svg%3E">
 <style id="projectFont"></style>
-<style>:root{--bg:#191a1f;--panel:#22242b;--raise:#2e313a;--line:#353844;--text:#ecedf1;--dim:#9a9eac;--accent:#6b9cff;--onaccent:#0d1425;--warn:#eab455;--bad:#ff8c6b;--good:#5ccf8e;--fs:15px;--pfont:inherit;color-scheme:dark}
+<style>:root{--bg:#191a1f;--panel:#22242b;--raise:#2e313a;--line:#353844;--text:#ecedf1;--dim:#9a9eac;--accent:#6b9cff;--onaccent:#0d1425;--warn:#eab455;--bad:#ff8c6b;--good:#5ccf8e;--fs:15px;--pfont:inherit;--tfont:inherit;color-scheme:dark}
 :root[data-theme=light]{--bg:#fff;--panel:#f4f5f8;--raise:#e8ebf2;--line:#dde0e8;--text:#1c1e26;--dim:#646979;--accent:#2f66dc;--onaccent:#fff;--warn:#8f6000;--bad:#c2410c;--good:#17804a;color-scheme:light}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 [hidden]{display:none!important}
@@ -71,7 +71,8 @@ main.focusing{grid-template-columns:1fr}main.focusing>:not(#focus){display:none}
 .row.head.assets{grid-template-columns:minmax(140px,1fr) 2fr 2fr}
 .row:has(img),.row:has(> div > textarea[readonly]){grid-template-columns:minmax(140px,1fr) 2fr 2fr}
 .key{font:12.5px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--c,var(--dim))}
-.ref,.row textarea,#focus .source,#focus textarea,.preview,.sample{font-family:var(--pfont)}
+.ref,.row textarea,#focus .source,#focus textarea{font-family:var(--tfont)}
+.preview .shown,.sample{font-family:var(--pfont)}
 .ref{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:6px}
 .row textarea{width:100%;resize:vertical;min-height:38px;field-sizing:content}
 .banner{display:flex;gap:10px;margin:10px 14px;padding:10px 14px;border-radius:10px;background:var(--panel);white-space:pre-wrap;cursor:pointer}
@@ -94,9 +95,17 @@ progress{width:100%;height:4px;border:0;appearance:none;background:var(--panel)}
 #focus .big{font-size:1.45em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 #focus .source{padding:16px 18px;background:var(--panel);border-radius:14px}
 #focus textarea{width:100%;min-height:130px;font-size:1.45em;line-height:1.5;padding:14px 18px;border-radius:14px;field-sizing:content}
-#focus .label{color:var(--dim);font-size:12px;margin-bottom:-8px}
+#focus .label{color:var(--dim);font-size:12px}#focus .card>.label{margin-bottom:-8px}#focus .shots{flex:none}
 #focus .others{display:grid;grid-template-columns:max-content 1fr;gap:5px 16px;font-size:.86em;color:var(--dim);border-top:1px solid var(--line);padding-top:14px}
-.preview{white-space:pre-wrap;color:var(--dim)}
+.preview{color:var(--dim)}.preview .what{font-size:12px}.preview .shown{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.15em;color:var(--text)}
+#side .preview{margin-top:10px}
+.prefs h4~h4{margin-top:22px}.toggle{display:flex;align-items:center;gap:8px;margin:8px 0}.checks{display:flex;flex-wrap:wrap;gap:0 18px}
+.shots{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.shot{position:relative}.shot img{display:block;max-width:150px;max-height:100px;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.shot button{position:absolute;top:4px;right:4px;padding:0 7px;opacity:0}.shot:hover button,.shot button:focus{opacity:1}
+.hasshot{display:inline-flex;align-items:center;gap:2px;color:var(--dim);font-size:12px}.hasshot svg.i{width:14px;height:14px}
+#zoom{position:fixed;inset:0;z-index:50;background:#000c;display:flex;align-items:center;justify-content:center;cursor:zoom-out}#zoom img{max-width:94vw;max-height:94vh;border-radius:10px}
+#dlg.drop .actions button{min-width:110px}
+.node.group{font-weight:700}.node.group .name::before{content:'★ ';color:var(--warn)}
 
 #start{max-width:1000px;margin:4vh auto;padding:16px;text-align:center}
 #start .logo{width:64px;height:64px}
@@ -491,20 +500,20 @@ let undoStack = [], redoStack = [], dirty = new Set(), edited = new Set();
 let view, clip = null, nodes = new Map(), focusList = null, focusAt = 0;
 const freshView = () => ({ node: '', sel: null, limit: 200, open: new Set(), assets: false });
 const APP = 'LangForge', CONFIG = 'lang-project.json';
-const freshConfig = () => ({ colors: [], glossary: [], placeholders: [], headerKeys: null, font: null, notes: {}, status: {} });
+const freshConfig = () => ({ colors: [], glossary: [], placeholders: [], headerKeys: null, font: null, notes: {}, status: {}, separators: null, groups: [], shots: {} });
 let lastEditor = null;
 view = freshView();
-const defaults = () => ({ colors: [], glossary: [], theme: 'dark', size: 15, csv: 'auto' });
+const defaults = () => ({ colors: [], glossary: [], theme: 'dark', size: 15, csv: 'auto', typeFont: '', projectFontInBoxes: false, autoProjectFile: true, shrinkShots: true });
 let settings = Object.assign(defaults(), store.get('settings', {}));
 function applySettings() {
   document.documentElement.dataset.theme = settings.theme;
   document.documentElement.style.setProperty('--fs', settings.size + 'px');
 }
-const saveSettings = () => { store.set('settings', settings); applySettings(); };
+const saveSettings = () => { store.set('settings', settings); applySettings(); applyFont(); };
 
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) k === 'style' ? e.style.cssText = v : k in e ? e[k] = v : e.setAttribute(k, v);
+  for (const [k, v] of Object.entries(props)) k === 'style' ? e.style.cssText = v : k in e && k !== 'list' ? e[k] = v : e.setAttribute(k, v);
   e.append(...kids.filter(k => k !== null && k !== undefined));
   return e;
 }
@@ -540,7 +549,7 @@ function icon(name) {
 }
 const say = m => $('status').textContent = m;
 const uid = (cat, key) => cat + '\u0000' + key;
-const file = (lang, cat) => P.langs[lang][cat];
+const file = (lang, cat) => P.langs[lang]?.[cat];
 const ref = () => $('refLang').value, tgt = () => $('tgtLang').value;
 
 /* ---------- model ---------- */
@@ -588,9 +597,30 @@ function glossary() {
   }
   return [...map.values()];
 }
+/* How keys are cut into tree levels: "ui.pause" or "§ui§options_menu". */
+let autoSep = null;
+function separators() {
+  if (typeof P.config.separators === 'string') return P.config.separators;
+  if (autoSep === null) {
+    const all = strings();
+    autoSep = '.' + (all.filter(s => s.key.includes('§')).length > all.length / 5 ? '§' : '');
+  }
+  return autoSep;
+}
+function keyParts(key) {
+  const seps = separators(), parts = [];
+  let from = -1;
+  for (let i = 0; i <= key.length; i++) {
+    const cut = i === key.length || seps.includes(key[i]);
+    if (!cut && from < 0) from = i;
+    if (cut && from >= 0) { parts.push({ name: key.slice(from, i), start: from, end: i }); from = -1; }
+  }
+  if (!parts.length) parts.push({ name: key, start: 0, end: key.length });
+  parts.forEach((p, i) => { p.prefix = key.slice(0, p.end); p.clean = parts.slice(0, i + 1).map(x => x.name).join('.'); });
+  return parts;
+}
 function colorOf(s) {
-  const parts = s.key.split('.');
-  return colorFor(...parts.map((p, i) => parts.slice(0, parts.length - i).join('.')), s.section, s.cat);
+  return colorFor(s.key, ...keyParts(s.key).reverse().flatMap(p => [p.prefix, p.clean]), s.section, s.cat);
 }
 
 /* ---------- history: every change to the project is a step ---------- */
@@ -605,7 +635,7 @@ function change(label, targets, fn, tag, focus) {
   const items = before.filter(b => P.langs[b.l]?.[b.c]).map(b => ({ ...b, after: C.serialize(file(b.l, b.c).doc), path: file(b.l, b.c).path })).filter(i => i.after !== i.text);
   if (!items.length) return;
   const last = undoStack[undoStack.length - 1];
-  if (tag && last?.tag === tag && items.length === 1 && !redoStack.length) last.items[0].after = items[0].after;
+  if (tag && last?.tag === tag && last.items.length === 1 && items.length === 1 && !redoStack.length) last.items[0].after = items[0].after;
   else push({ label, tag, items, focus });
   items.forEach(i => dirty.add(i.path));
   touched();
@@ -619,10 +649,20 @@ function changeConfig(label, fn) {
   push({ label, items: [{ config: true, text: before, after }] });
   configTouched(); touched();
 }
-function configTouched() { dirty.add(CONFIG); store.set('project.' + P.name, P.config); applyFont(); }
+function configTouched() { dirty.add(CONFIG); autoSep = null; store.set('project.' + P.name, P.config); applyFont(); keepShots(); }
+/* Several changes that undo and redo as one. */
+function group(label, fn) {
+  const before = new Set(undoStack);
+  fn();
+  const fresh = undoStack.filter(s => !before.has(s));
+  if (!fresh.length) return;
+  undoStack = undoStack.filter(s => before.has(s));
+  push({ label, items: fresh.flatMap(s => s.items) });
+  buttons();
+}
 function restore(from, to, side) {
   const step = from.pop(); if (!step || !P) return;
-  for (const i of step.items) {
+  for (const i of side === 'text' ? [...step.items].reverse() : step.items) {
     if (i.config) { P.config = JSON.parse(i[side]); configTouched(); }
     else if (i.asset) setAsset(i.asset, i[side]);
     else if (i[side] === null) {
@@ -637,7 +677,7 @@ function restore(from, to, side) {
   say((side === 'text' ? 'Undid: ' : 'Redid: ') + step.label);
 }
 const undo = () => restore(undoStack, redoStack, 'text'), redo = () => restore(redoStack, undoStack, 'after');
-function touched() { cache = null; buttons(); scheduleRecovery(); }
+function touched() { cache = null; autoSep = null; buttons(); scheduleRecovery(); }
 function buttons() {
   for (const e of document.querySelectorAll('[data-needs]')) e.disabled = e.dataset.needs === 'undo' ? !undoStack.length : e.dataset.needs === 'redo' ? !redoStack.length : !P;
   $('save').querySelector('.badge')?.remove();
@@ -648,8 +688,11 @@ function buttons() {
 function ensureFile(lang, cat) {
   if (file(lang, cat)) return file(lang, cat);
   const sample = Object.keys(P.langs).find(l => P.langs[l][cat]);
-  const path = P.mode === 'folders' ? file(sample, cat).path.split('/').map((p, i) => i === P.depth ? lang : p).join('/')
-    : Object.values(Object.values(P.langs).find(c => Object.keys(c).length))[0].path.replace(/[^/]*$/, lang + '.lang');
+  const any = Object.values(Object.values(P.langs).find(c => Object.keys(c).length))[0].path;
+  const path = P.mode !== 'folders' ? any.replace(/[^/]*$/, lang + '.lang')
+    : sample ? file(sample, cat).path.split('/').map((p, i) => i === P.depth ? lang : p).join('/')
+    : [...any.split('/').slice(0, P.depth), lang, cat + '.lang'].join('/');
+  P.langs[lang] ||= Object.create(null);
   return P.langs[lang][cat] = { path, doc: { bom: false, eol: '\n', lines: [] } };
 }
 /* Set a value; a newly added key also gets the category it has in the reference. */
@@ -725,7 +768,9 @@ async function ingest(sources, way = 'auto', opts = {}) {   // [{path, data, han
   if (way === 'auto' && picked > 1) way = 'multi';
   else if (way !== 'auto' && way !== 'multi' && holdsPacks(items)) way = 'multi';
   let langFiles = [], extras = [];
+  const pictures = [];
   for (const s of items) {
+    if (isShot(s.path)) { pictures.push(s); continue; }
     if (s.path.split('/').pop() === CONFIG) { try { opts.config = JSON.parse(decode(s.data)); } catch { bad.push(s.path + ' (not valid JSON)'); } continue; }
     if (!/\.lang$/i.test(s.path)) { extras.push(s); continue; }
     try { langFiles.push({ path: s.path, text: decode(s.data), handle: s.handle, modified: s.modified, zip: s.zip, inner: s.inner }); }
@@ -737,7 +782,6 @@ async function ingest(sources, way = 'auto', opts = {}) {   // [{path, data, han
     if (items.length) alert('No .lang files found there.');
     return;
   }
-  if (dirty.size && !confirm('Discard unsaved changes and open these files?')) return;
 
   let mode, depth = 0, prefix = '';
   if (way === 'auto') {
@@ -771,7 +815,11 @@ async function ingest(sources, way = 'auto', opts = {}) {   // [{path, data, han
   }
   const first = langFiles[0].path.split('/');
   const name = opts.name || zips[0]?.name.replace(/\.zip$/i, '') || (first.length > 1 ? first[0] : first[0].replace(/\.lang$/i, ''));
-  load(C.buildProject(langFiles, mode, depth), { name, config: opts.config, dir: opts.dir || null, dirPrefix: opts.dir ? prefix + opts.dir.name + '/' : '', zips, prefix, extras: extras.map(x => ({ name: x.path, data: x.data, handle: x.handle, modified: x.modified })) });
+  const asExtra = x => ({ name: x.path, data: x.data, handle: x.handle, modified: x.modified });
+  const built = C.buildProject(langFiles, mode, depth), others = extras.map(asExtra);
+  if (P && !opts.fromRecent && !await arrive({ project: built, extras: others, config: opts.config }, name)) return;
+  if (prefix) for (const x of pictures) x.path = prefix + x.path;
+  load(built, { name, config: opts.config, hasProjectFile: !!opts.config, dir: opts.dir || null, dirPrefix: opts.dir ? prefix + opts.dir.name + '/' : '', zips, prefix, extras: [...others, ...pictures.map(asExtra)] });
   handles = new Map(langFiles.filter(f => f.handle).map(f => [f.path, { handle: f.handle, modified: f.modified }]));
   say(`Opened ${langFiles.length} .lang file(s), ${Object.keys(P.langs).length} language(s). Nothing is written until you save.`);
   return true;
@@ -785,14 +833,15 @@ function fillLanguages(keep = []) {
   [$('refLang'), $('tgtLang')].forEach((s, i) => { s.replaceChildren(...names.map(n => el('option', { value: n, textContent: n }))); s.value = wanted[i]; });
 }
 function load(project, extra = {}) {
-  P = Object.assign({ prefix: '', extras: [], zips: [], dir: null, dirPrefix: '', name: 'Project' }, project, extra);
+  P = Object.assign({ prefix: '', extras: [], zips: [], dir: null, dirPrefix: '', name: 'Project', hasProjectFile: false }, project, extra);
+  autoSep = null; dropped = new Set();
   P.config = Object.assign(freshConfig(), P.config || store.get('project.' + P.name, {}));
   cache = null; undoStack = []; redoStack = []; dirty = new Set(); edited = new Set(); clip = null; handles = new Map();
   view = freshView(); focusList = null; $('search').value = ''; $('filter').value = '';
-  fillLanguages(); applyFont(); buttons(); render();
+  fillLanguages(); applyFont(); buttons(); render(); restoreShots();
 }
-function closeProject() {
-  if (dirty.size && !confirm('Close without saving?')) return;
+async function closeProject() {
+  if (!await leaveProject()) return;
   P = null; cache = null; dirty = new Set(); undoStack = []; redoStack = []; view = freshView(); handles = new Map();
   $('refLang').replaceChildren(); $('tgtLang').replaceChildren(); focusList = null; applyFont(); db('readwrite', s => s.delete('recovery')).catch(() => {});
   buttons(); render(); say('Ready');
@@ -831,22 +880,23 @@ let recentList = [];
 async function openRecent(entry) {
   try {
     for (const h of entry.handles) if (await h.requestPermission({ mode: 'readwrite' }) !== 'granted') return say('Permission was not given.');
-    await openHandles(entry.handles, entry.way);
+    if (!await leaveProject()) return;
+    await openHandles(entry.handles, entry.way, true);
   } catch (e) {
     if (e.name !== 'NotFoundError') return alert(e.message);
     alert(entry.name + ' was moved or deleted.');
     await db('readwrite', s => s.put(recentList.filter(r => r !== entry), 'recent')); recentList = await recents(); render();
   }
 }
-async function openHandles(list, way) {
+async function openHandles(list, way, fromRecent) {
   if (list[0].kind === 'directory') {
     const dir = list[0], out = [];
     await walk(dir, dir.name + '/', out);
-    if (await ingest(out, way, { dir, name: dir.name })) await remember({ name: dir.name, way, handles: list, when: Date.now() });
+    if (await ingest(out, way, { dir, name: dir.name, fromRecent })) await remember({ name: dir.name, way, handles: list, when: Date.now() });
   } else {
     const out = await Promise.all(list.map(async h => fromFile(await h.getFile(), h.name, h)));
     const name = list[0].name.replace(/\.(zip|lang)$/i, '') + (list.length > 1 ? ` +${list.length - 1}` : '');
-    if (await ingest(out, way) && way !== 'auto') await remember({ name, way, handles: list, when: Date.now() });
+    if (await ingest(out, way, { fromRecent }) && way !== 'auto') await remember({ name, way, handles: list, when: Date.now() });
   }
 }
 let pendingWay = 'auto';
@@ -868,7 +918,13 @@ for (const id of ['pick', 'pickDir']) $(id).onchange = async e => {
   e.target.value = '';
 };
 document.ondragover = e => e.preventDefault();
-document.ondrop = async e => { e.preventDefault(); if (e.dataTransfer.files.length) await ingest(await Promise.all([...e.dataTransfer.files].map(f => fromFile(f, f.name)))); };
+document.ondrop = async e => {
+  e.preventDefault();
+  const files = [...e.dataTransfer.files];
+  if (!files.length) return;
+  if (P && view.sel && !view.assets && files.every(f => f.type.startsWith('image/'))) return addShots(view.sel, files);
+  await ingest(await Promise.all(files.map(f => fromFile(f, f.name))));
+};
 
 const WAYS = [
   { icon: 'file', title: 'One .lang file', text: 'Edit a single language file.', run: [['Choose file', () => pickFiles('files', '.lang')]] },
@@ -884,8 +940,8 @@ function startScreen() {
   return el('div', { id: 'start' }, el('img', { src: LOGO, alt: '', className: 'logo' }), el('h2', { textContent: 'What do you want to translate?' }),
     el('div', { className: 'cards' }, ...WAYS.map(w => card(w.icon, w.title, w.text,
       el('div', { className: 'choices' }, ...w.run.map(([label, run]) => el('button', { textContent: label, onclick: run, 'aria-label': w.title + ': ' + label }))))),
-      card('recent', 'Open recent', recentList.length ? '' : window.showDirectoryPicker ? 'What you open shows up here.' : 'Remembering needs Chrome or Edge.',
-        el('div', { className: 'recent' }, ...recentList.slice(0, 4).map(r => el('button', { textContent: r.name, title: new Date(r.when).toLocaleString(), onclick: () => openRecent(r) }))))),
+      recentList.length ? card('recent', 'Open recent', '',
+        el('div', { className: 'recent' }, ...recentList.slice(0, 4).map(r => el('button', { textContent: r.name, title: new Date(r.when).toLocaleString(), onclick: () => openRecent(r) })))) : null),
     el('button', { onclick: TABLE_IMPORT }, icon('table'), ' Import a table (Excel, CSV, TSV, JSON, PO)'),
     el('p', { className: 'note', textContent: 'You can also drop files here. Everything stays on this computer.' }));
 }
@@ -917,9 +973,13 @@ async function createIn(path) {
 }
 async function save() {
   if (!P) return;
+  await tidyShots();
+  const used = usedShots();
   const all = [...projectFiles().map(f => ({ path: f.path, data: bytes(f), handle: handles.get(f.path) })),
-    ...P.extras.map(x => ({ path: x.name, data: x.data, handle: x.handle && x, asset: x }))];
-  const changed = all.filter(f => dirty.has(f.path)), config = dirty.has(CONFIG);
+    ...P.extras.filter(x => !OURS.test(x.name) || used.has(x.name.slice(x.name.indexOf(SHOTS)))).map(x => ({ path: x.name, data: x.data, handle: x.handle && x, asset: x }))];
+  /* The project file: created on save unless turned off, and always kept up to date once it exists. */
+  const changed = all.filter(f => dirty.has(f.path)), missing = !!P.dir && !P.hasProjectFile && (settings.autoProjectFile || used.size > 0);
+  const config = dirty.has(CONFIG) || missing;
   if (!changed.length && !config) return say('Nothing to save.');
   const done = [], saved = list => list.forEach(f => dirty.delete(f.path));
   try {
@@ -946,7 +1006,7 @@ async function save() {
     else if (loose.length) { exportZip(); saved(loose); done.push('downloaded a zip with the whole project'); }
     if (config) {
       store.set('project.' + P.name, P.config);
-      if (P.dir) { await writeTo(await createIn(P.dirPrefix + CONFIG), configBytes(), CONFIG); done.push('saved project settings'); }
+      if (P.dir && (P.hasProjectFile || missing)) { await writeTo(await createIn(P.dirPrefix + CONFIG), configBytes(), CONFIG); P.hasProjectFile = true; done.push('saved the project file'); }
       else done.push('kept project settings in this browser (Export can save them as a file)');
       dirty.delete(CONFIG);
     }
@@ -1016,42 +1076,35 @@ async function importTable(s) {
     const names = Object.keys(data);
     rows = [['file', 'key', ...names], ...[...found.values()].map(f => [f.cat, f.key, ...names.map(n => f.values[n] ?? '')])];
   }
-  importRows(rows, s.path);
+  await importRows(rows, s.path);
 }
-function importRows(table, label) {
+async function importRows(table, label) {
   const [head, ...rows] = table;
   if (!head || head.length < 2) throw new Error('the table needs a key column and at least one language');
   const low = head.map(h => h.trim().toLowerCase()), k = Math.max(0, low.findIndex(h => /^(key|keys|id)$/.test(h))), fc = low.indexOf('file'), cc = low.indexOf('comment');
-  /* "pt" matches the language whose header says locale=pt */
-  const match = n => P && !P.langs[n] && Object.keys(P.langs).find(l => Object.keys(P.langs[l]).some(c => get(l, c, 'locale')?.value === n)) || n;
-  const cols = head.map((n, i) => [match(n.trim()), i]).filter(([n, i]) => n && ![k, fc, cc].includes(i));
+  const cols = head.map((n, i) => [n.trim(), i]).filter(([n, i]) => n && ![k, fc, cc].includes(i));
   if (cols.some(([n]) => /[\\/]|\.\.|^__proto__$/.test(n))) throw new Error('unsafe language name');
   const fileOf = r => (r[fc] || '').trim();
-  if (!P) {
-    const cats = [...new Set(rows.map(fileOf))];
-    if (cats.some(c => /\.\.|^[\\/]|^__proto__$/.test(c))) throw new Error('unsafe file name');
-    const split = cats.some(Boolean);
-    const project = C.buildProject(split ? cols.flatMap(([n]) => cats.filter(Boolean).map(c => ({ path: `${n}/${c}.lang`, text: '' }))) : cols.map(([n]) => ({ path: n + '.lang', text: '' })), split ? 'folders' : 'files', 0);
-    load(project, { name: label.replace(/\.[^.]+$/, '') });
-  }
-  cols.forEach(([n]) => P.langs[n] ||= Object.create(null));
-  cache = null;
-  let skipped = 0;
-  const targets = new Map(), jobs = [], known = new Set(allFiles().map(([, c]) => c));
+  const cats = [...new Set(rows.map(fileOf))];
+  if (cats.some(c => /\.\.|^[\\/]|^__proto__$/.test(c))) throw new Error('unsafe file name');
+  const split = cats.some(Boolean), base = label.replace(/\.[^.]+$/, '');
+  const files = cols.flatMap(([n]) => split ? cats.map(c => ({ path: `${n}/${c || base}.lang`, text: '', n, c })) : [{ path: n + '.lang', text: '', n, c: '' }]);
+  const project = C.buildProject(files, split ? 'folders' : 'files', 0);
+  let skipped = 0, count = 0;
   for (const r of rows) {
-    const key = r[k]?.trim(), cat = P.mode === 'files' ? '' : fileOf(r);
-    if (!goodKey(key) || (P.mode !== 'files' && !known.has(cat))) { skipped++; continue; }
-    for (const [lang, i] of cols) if (r[i]) { jobs.push([lang, cat, key, r[i], r[cc]]); targets.set(uid(lang, cat), [lang, cat]); }
-  }
-  change('import ' + label, [...targets.values()], () => {
-    for (const [lang, cat, key, value, note] of jobs) {
-      const doc = ensureFile(lang, cat).doc, isNew = C.findKey(doc, key) < 0;
-      C.setValue(doc, key, value); if (isNew && note) C.setComment(doc, key, note);
+    const key = r[k]?.trim();
+    if (!goodKey(key)) { skipped++; continue; }
+    for (const [lang, i] of cols) if (r[i]) {
+      const doc = project.langs[lang][split ? fileOf(r) || base : ''].doc, isNew = C.findKey(doc, key) < 0;
+      C.setValue(doc, key, r[i]); if (isNew && r[cc]) C.setComment(doc, key, r[cc]); count++;
     }
-  });
-  fillLanguages([ref(), tgt()]); keepPlace(render); say(`Imported ${jobs.length} values` + (skipped ? `, skipped ${skipped} rows` : '') + '. Undo reverts it.');
+  }
+  for (const [lang, set] of Object.entries(project.langs)) for (const [cat, f] of Object.entries(set)) if (!f.doc.lines.length) delete set[cat];
+  if (P && !await arrive({ project }, label)) return;
+  load(project, { name: base });
+  dirty = new Set(projectFiles().map(f => f.path)); buttons();
+  say(`Imported ${count} values` + (skipped ? `, skipped ${skipped} rows` : '') + '. Save to create the .lang files.');
 }
-
 /* ---------- tree: file > category (# ----) > key parts ---------- */
 function buildTree(all) {
   const root = { id: '', type: 'root', name: 'All strings', kids: new Map(), items: [] };
@@ -1066,22 +1119,38 @@ function buildTree(all) {
   const base = new Map(cats.map(cat => [cat, many ? child(root, 'file', cat, { cat }) : Object.assign(root, { cat })]));
   for (const cat of cats) for (const l of langOrder()) if (P.langs[l]?.[cat])
     for (const name of C.sections(P.langs[l][cat].doc)) child(base.get(cat), 'section', name, { section: name });
-  const groups = new Set();
-  for (const s of all) { const p = s.key.split('.'); for (let i = 1; i < p.length; i++) groups.add([s.cat, s.section, p.slice(0, i).join('.')].join('\u0000')); }
+  const groups = new Set(), shared = new Map(), parts = new Map(all.map(s => [s, keyParts(s.key)]));
+  const path = (s, i) => [s.cat, s.section, ...parts.get(s).slice(0, i).map(p => p.name)].join('\u0000');
+  for (const s of all) for (let i = 1; i < parts.get(s).length; i++) groups.add(path(s, i));
+  for (const s of all) for (let i = 1; i <= parts.get(s).length; i++) shared.set(path(s, i), (shared.get(path(s, i)) || 0) + 1);
   for (const s of all) {
     let n = base.get(s.cat);
     if (s.section) n = child(n, 'section', s.section, { section: s.section });
-    const p = s.key.split('.');
+    const p = parts.get(s);
+    let depth = 0;   // how many parts became branches
     for (let i = 1; i <= p.length; i++) {
-      const prefix = p.slice(0, i).join('.');
-      if (i < p.length || groups.has([s.cat, s.section, prefix].join('\u0000'))) n = child(n, 'prefix', p[i - 1], { prefix });
+      if (i === p.length && !groups.has(path(s, i))) break;
+      /* "." and "§" always make a branch; "_" and the like only when at least two keys share it. */
+      if (i < p.length && !'.§'.includes(s.key[p[i - 1].end]) && shared.get(path(s, i)) < 2) break;
+      n = child(n, 'prefix', p[i - 1].name, { prefix: p[i - 1].prefix, clean: p[i - 1].clean, level: i - 1, next: p[i] ? s.key.slice(0, p[i].start) : p[i - 1].prefix + (separators()[0] || '') });
+      depth = i;
     }
-    const leaf = child(n, 'key', p[p.length - 1], { key: s.key, string: s });
+    const at = Math.min(depth, p.length - 1), name = depth === p.length ? p[at].name : s.key.slice(p[at].start);
+    const leaf = child(n, 'key', name, { key: s.key, string: s });
     for (let x = leaf; x; x = x.parent) x.items.push(s);
+  }
+  /* Smart groups: a second way in to keys that match a pattern. Files are not touched. */
+  for (const g of P.config.groups) {
+    if (!g.pattern) continue;
+    const pattern = g.pattern.includes('*') ? '^' + g.pattern.split('*').map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$' : g.pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(pattern, 'i'), items = all.filter(s => re.test(s.key));
+    const n = child(root, 'group', g.name, { cat: undefined, section: undefined });
+    n.items = items;
+    for (const s of items) child(n, 'key', s.cat + ' ' + s.key, { name: s.key, key: s.key, cat: s.cat, section: s.section, string: s }).items = [s];
   }
   return root;
 }
-const nodeColor = n => n.type === 'key' ? colorFor(n.key) : n.type === 'prefix' ? colorFor(n.prefix) : n.type === 'root' ? null : colorFor(n.name);
+const nodeColor = n => n.type === 'key' ? colorFor(n.key) : n.type === 'prefix' ? colorFor(n.prefix, n.clean) : n.type === 'root' ? null : colorFor(n.name);
 function counts(row, n) {
   const miss = n.items.filter(isMissing).length;
   row.querySelectorAll('.total,.miss').forEach(e => e.remove());
@@ -1112,8 +1181,9 @@ function renderTree() {
     return out;
   };
   const out = draw(root);
-  if (P.extras.length) out.push(el('div', { className: 'node file' + (view.assets ? ' sel' : ''), onclick: () => { view.assets = true; view.sel = null; render(); } },
-    el('span', { className: 'twist' }), el('span', { className: 'name', textContent: 'Images & text files' }), el('span', { className: 'total', textContent: P.extras.length })));
+  const files = P.extras.filter(x => !isShot(x.name)).length;
+  if (files) out.push(el('div', { className: 'node file' + (view.assets ? ' sel' : ''), onclick: () => { view.assets = true; view.sel = null; render(); } },
+    el('span', { className: 'twist' }), el('span', { className: 'name', textContent: 'Images & text files' }), el('span', { className: 'total', textContent: files })));
   $('tree').replaceChildren(...out);
   $('tree').scrollTop = scroll;
 }
@@ -1139,6 +1209,7 @@ function treeStep(delta) {
 function moveNode(delta) {
   const n = nodes.get(view.node);
   if (!n || n.type === 'root') return say('Pick something in the tree to move.');
+  if (n.type === 'group' || n.parent.type === 'group') return say('Smart groups only gather keys. Move them in their own category.');
   if (n.type === 'file') return say('Files have no stored order, so they stay where they are.');
   const siblings = [...n.parent.kids.values()].filter(x => (x.type === 'section') === (n.type === 'section'));
   const other = siblings[siblings.indexOf(n) + delta];
@@ -1198,7 +1269,7 @@ async function addString() {
   const at = nodes.get(view.node) || {};
   const cat = catSelect(at.cat), section = el('select');
   fillSections(section, cat.value, at.section); cat.onchange = () => fillSections(section, cat.value);
-  const key = el('input', { value: at.type === 'prefix' ? at.prefix + '.' : '', placeholder: 'ui.pause.buttons.continue' });
+  const key = el('input', { value: at.type === 'prefix' ? at.next : '', placeholder: 'ui.pause.buttons.continue' });
   const val = el('input', { placeholder: 'Text in ' + ref() });
   const table = el('table', {}, cat.hidden ? null : field('File', cat), field('Category', section), field('Key', key), field('Text', val));
   if (!await dialog('New string', table, 'Add')) return;
@@ -1229,7 +1300,7 @@ async function addCategory() {
   if (node) { for (let p = node.parent; p; p = p.parent) view.open.add(p.id); selectNode(node.id); }
 }
 async function renameNode(n) {
-  if (!n || n.type === 'root' || n.type === 'file') return say('Only categories and keys can be renamed.');
+  if (!n || ['root', 'file', 'group'].includes(n.type)) return say('Only categories and keys can be renamed.');
   const old = n.type === 'section' ? n.name : n.key || n.prefix;
   const input = el('input', { value: old, size: 40 });
   if (!await dialog('Rename in every language', input, 'Rename')) return;
@@ -1240,23 +1311,26 @@ async function renameNode(n) {
     const targets = filesOfCat(n.cat);
     change('rename ' + old, targets, () => targets.forEach(([l, c]) => C.renameSection(file(l, c).doc, old, to)));
   } else {
-    const pairs = n.items.map(s => [s.key, n.type === 'key' ? to : to + s.key.slice(old.length)]);
+    const pairs = n.items.map(s => [s.key, n.type === 'key' ? to : to + s.key.slice(keyParts(s.key)[n.level].end)]);
     if (!goodKey(to) || pairs.some(([a, b]) => a !== b && filesWith(n.cat, b).length)) return alert('Invalid name, or that key already exists.');
     const targets = filesOfCat(n.cat);
-    change('rename ' + old, targets, () => targets.forEach(([l, c]) => pairs.forEach(([a, b]) => C.renameKey(file(l, c).doc, a, b))));
+    group('rename ' + old, () => {
+      change('rename ' + old, targets, () => targets.forEach(([l, c]) => pairs.forEach(([a, b]) => C.renameKey(file(l, c).doc, a, b))));
+      moveMeta(pairs.map(([a, b]) => [n.cat, a, n.cat, b]));
+    });
     pairs.forEach(([, b]) => edited.add(uid(n.cat, b)));
   }
   view.node = ''; view.sel = null; render();
 }
 async function deleteNode(n) {
-  if (!n || n.type === 'root' || n.type === 'file') return say('Only categories and keys can be deleted.');
+  if (!n || ['root', 'file', 'group'].includes(n.type)) return say('Only categories and keys can be deleted.');
   if (!await dialog(`Delete "${n.key || n.prefix || n.name}" (${n.items.length} strings) from every language?`, el('p', { textContent: 'You can undo this.' }), 'Delete')) return;
   const targets = filesOfCat(n.cat), keys = n.items.map(s => s.key);
   change('delete ' + n.name, targets, () => targets.forEach(([l, c]) => { keys.forEach(k => C.removeKey(file(l, c).doc, k)); if (n.type === 'section') C.removeSectionHeader(file(l, c).doc, n.name); }));
   view.node = n.parent.id; view.sel = null; render();
 }
 function copyNode(n, cut) {
-  if (!n || n.type === 'root' || n.type === 'file' || !n.items.length) return say('Pick strings or a category to copy.');
+  if (!n || ['root', 'file', 'group'].includes(n.type) || !n.items.length) return say('Pick strings or a category to copy.');
   clip = { cat: n.cat, keys: n.items.map(s => s.key), cut: !!cut };
   say((cut ? 'Cut ' : 'Copied ') + clip.keys.length + ' string(s). Pick a place in the tree and paste.');
 }
@@ -1264,7 +1338,8 @@ function transfer(keys, from, to, section, cut, label) {
   const langs = Object.keys(P.langs).filter(l => keys.some(k => get(l, from, k)));
   const data = new Map(langs.map(l => [l, keys.map(k => get(l, from, k)).map((e, i) => e && { key: keys[i], value: e.value, comment: e.comment }).filter(Boolean)]));
   const targets = [...filesOfCat(from), ...(from === to ? [] : langs.map(l => [l, to]))];
-  change(label, targets, () => {
+  const moved = [];
+  group(label, () => { change(label, targets, () => {
     if (cut && from === to) return filesOfCat(to).forEach(([l, c]) => C.moveToSection(file(l, c).doc, keys, section));
     const names = new Map();
     for (const k of keys) {
@@ -1278,13 +1353,13 @@ function transfer(keys, from, to, section, cut, label) {
       for (const e of data.get(l)) { C.setValue(doc, names.get(e.key), e.value); C.setComment(doc, names.get(e.key), e.comment); }
       C.moveToSection(doc, data.get(l).map(e => names.get(e.key)), section);
     }
-    names.forEach(n => edited.add(uid(to, n)));
-  });
+    names.forEach((b, a) => { edited.add(uid(to, b)); if (cut) moved.push([from, a, to, b]); });
+  }); moveMeta(moved); });
   view.sel = null; render();
 }
 function pasteInto(n) {
   if (!clip) return say('Nothing to paste.');
-  if (!n || (n.type === 'root' && n.cat === undefined)) return say('Pick a file or category to paste into.');
+  if (!n || n.type === 'group' || (n.type === 'root' && n.cat === undefined)) return say('Pick a file or category to paste into.');
   transfer(clip.keys, clip.cat, n.cat, n.section || '', clip.cut, clip.cut ? 'move strings' : 'paste strings');
   if (clip.cut) clip = null;
 }
@@ -1295,14 +1370,14 @@ async function moveToCategory(n) {
   transfer(n.items.map(s => s.key), n.cat, cat.value, section.value, true, 'move ' + n.name);
 }
 async function colorNode(n) {
-  const match = n.key || n.prefix || n.name, color = el('input', { type: 'color', value: colorFor(match) || '#e06c75' }), off = el('input', { type: 'checkbox' });
+  const match = n.key || n.clean || n.name, color = el('input', { type: 'color', value: colorFor(match) || '#e06c75' }), off = el('input', { type: 'checkbox' });
   if (!await dialog('Color for ' + match, el('div', {}, color, ' ', el('label', {}, off, ' no color')), 'Apply')) return;
   changeConfig('color of ' + match, c => { c.colors = c.colors.filter(x => x.match !== match); if (!off.checked) c.colors.push({ match, color: color.value }); });
   if (settings.colors.some(c => c.match === match)) say('An app-wide color for "' + match + '" takes priority.');
   keepPlace(render);
 }
 function nodeMenu(n) {
-  const editable = !!n && !['root', 'file'].includes(n.type);
+  const editable = !!n && !['root', 'file', 'group'].includes(n.type);
   return [
     { icon: 'cut', label: 'Cut', key: 'Ctrl+X', run: () => copyNode(n, true), disabled: !editable },
     { icon: 'copy', label: 'Copy', key: 'Ctrl+C', run: () => copyNode(n), disabled: !editable },
@@ -1312,7 +1387,7 @@ function nodeMenu(n) {
     { icon: 'down', label: 'Move down', key: 'Ctrl+↓', run: () => moveNode(1), disabled: !editable },
     { icon: 'move', label: 'Move to…', run: () => moveToCategory(n), disabled: !editable || n.type === 'section' }, '-',
     { icon: 'note', label: 'Category note…', run: () => editNote(n), disabled: !n || !['section', 'file'].includes(n.type) },
-    { icon: 'palette', label: 'Color…', run: () => colorNode(n), disabled: !n || n.type === 'root' },
+    { icon: 'palette', label: 'Color…', run: () => colorNode(n), disabled: !n || n.type === 'root' || n.type === 'group' },
     { icon: 'trash', label: 'Delete', key: 'Del', run: () => deleteNode(n), disabled: !editable }
   ];
 }
@@ -1321,7 +1396,17 @@ function nodeMenu(n) {
 function applyFont() {
   const font = P?.config.font;
   $('projectFont').textContent = font?.data ? `@font-face{font-family:"ProjectFont";src:url(${font.data})}` : '';
-  document.documentElement.style.setProperty('--pfont', font ? (font.data ? '"ProjectFont"' : JSON.stringify(font.name)) + ', system-ui' : 'inherit');
+  const project = font ? (font.data ? '"ProjectFont"' : JSON.stringify(font.name)) + ', system-ui' : 'inherit';
+  const typing = settings.typeFont ? JSON.stringify(settings.typeFont) + ', system-ui' : 'inherit';
+  document.documentElement.style.setProperty('--pfont', project);
+  document.documentElement.style.setProperty('--tfont', font && settings.projectFontInBoxes ? project : typing);
+}
+/* "Preview:" in the normal font, the string below it in the project font. */
+function previewBlock(value) {
+  const shown = el('div', { className: 'shown' }), box = el('div', { className: 'preview' }, el('span', { className: 'what', textContent: 'Preview:' }), shown);
+  box.update = v => { box.hidden = !v || !(slots(v).length || P.config.font); shown.textContent = fillSample(v); };
+  box.update(value);
+  return box;
 }
 const editorFor = id => [...document.querySelectorAll('textarea[data-id]')].find(t => t.dataset.id === id && t.offsetParent);
 /* Re-render without losing the spot you were looking at. */
@@ -1421,7 +1506,7 @@ function renderGrid() {
   if (note) out.push(el('div', { className: 'banner', onclick: () => editNote(node) }, icon('note'), el('span', { textContent: note })));
   for (const s of rows.slice(0, view.limit)) {
     const r = get(ref(), s.cat, s.key), color = colorOf(s), warn = el('div'); tags(warn, s);
-    const [box, bar] = editor(s, warn);
+    const [box, bar] = editor(s, warn, v => { if (view.sel?.id === s.id) $('side').querySelector('.preview')?.update(v); });
     const select = () => { if (view.sel?.id === s.id) return; view.sel = s; document.querySelectorAll('.row.sel').forEach(e => e.classList.remove('sel')); row.classList.add('sel'); renderSide(); };
     const focused = box.onfocus;
     box.onfocus = () => { focused(); select(); };
@@ -1434,7 +1519,7 @@ function renderGrid() {
       next();
     };
     const row = el('div', { className: 'row' + (view.sel?.id === s.id ? ' sel' : ''), 'data-id': s.id, style: color ? '--c:' + color : '', onclick: select },
-      el('div', {}, el('div', { className: 'key', textContent: s.key }), r?.comment ? el('div', { className: 'note', textContent: r.comment }) : null, warn),
+      el('div', {}, el('div', { className: 'key', textContent: s.key }), r?.comment ? el('div', { className: 'note', textContent: r.comment }) : null, shotsOf(s).length ? el('span', { className: 'hasshot', title: 'Has a context screenshot' }, icon('image'), ' ' + shotsOf(s).length) : null, warn),
       one ? null : el('div', { className: 'ref', textContent: r?.value ?? '—' }), el('div', {}, box, bar), reviewButton(s));
     out.push(row);
   }
@@ -1482,7 +1567,9 @@ function renderSide() {
   const hits = glossaryHits(s), similar = memoryList(s);
   $('side').replaceChildren(...[
     el('div', { className: 'key', textContent: s.key }),
+    previewBlock(get(tgt(), s.cat, s.key)?.value || ''),
     el('h3', { textContent: `Comment (saved in ${ref()})` }), note,
+    el('h3', { textContent: 'Screenshots' }), shotsBlock(s),
     similar.length ? el('h3', { textContent: 'Suggestions' }) : null, ...similar,
     el('h3', { textContent: 'Glossary' }), ...(hits.length ? hits : [el('p', { className: 'note', textContent: 'No terms in this string.' })]),
     el('h3', { textContent: 'All languages' }), ...Object.keys(P.langs).map(l => el('p', {}, el('b', { textContent: l + ': ' }), get(l, s.cat, s.key)?.value || '—'))].filter(Boolean));
@@ -1510,10 +1597,9 @@ function renderFocus() {
   if (!focusList.length) return closeFocus();
   focusAt = Math.min(focusAt, focusList.length - 1);
   const s = byId.get(focusList[focusAt]), r = get(ref(), s.cat, s.key), warn = el('div'); view.sel = s; tags(warn, s);
-  const preview = el('div', { className: 'preview' });
-  const showPreview = value => { preview.hidden = !slots(value).length; preview.textContent = 'Preview: ' + fillSample(value); };
-  const [box, bar] = editor(s, warn, showPreview);
-  showPreview(box.value);
+  const preview = previewBlock('');
+  const [box, bar] = editor(s, warn, preview.update);
+  preview.update(box.value);
   box.onkeydown = e => {
     if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
@@ -1533,7 +1619,7 @@ function renderFocus() {
     r?.comment ? el('div', { className: 'note', textContent: r.comment }) : null,
     one ? null : el('div', { className: 'label', textContent: ref() }),
     one ? null : el('div', { className: 'source big', textContent: r?.value ?? '—' }),
-    el('div', { className: 'label', textContent: tgt() }), box, bar, preview, warn,
+    el('div', { className: 'label', textContent: tgt() }), box, bar, preview, warn, shotsBlock(s),
     similar.length ? el('div', {}, el('div', { className: 'label', textContent: 'Suggestions' }), ...similar) : null,
     hits.length ? el('div', {}, ...hits) : null,
     others.length ? el('div', { className: 'others' }, ...others.flatMap(l => [el('b', { textContent: l }), el('span', { textContent: get(l, s.cat, s.key)?.value || '—' })])) : null,
@@ -1591,6 +1677,7 @@ function renderAssets() {
   urls.forEach(URL.revokeObjectURL); urls = [];
   const ref = $('refLang').value, tgt = $('tgtLang').value, pairs = new Map();
   for (const x of P.extras || []) {
+    if (isShot(x.name)) continue;
     const parts = x.name.split('/');
     if (P.mode === 'folders' && parts.length > P.depth + 1 && P.langs[parts[P.depth]]) {
       if (![ref, tgt].includes(parts[P.depth])) continue;
@@ -1619,6 +1706,240 @@ function renderAssets() {
   }));
 }
 
+/* ---------- context screenshots: a picture of where a string appears ---------- */
+/* Folder projects keep them in lang-context/ beside the .lang files; other projects keep them in the browser. */
+const SHOTS = 'lang-context/', OURS = /lang-context\/shot-[a-z0-9]+\.(webp|png|jpe?g|gif)$/;
+const isShot = name => ('/' + name).includes('/' + SHOTS);
+const shotKey = (cat, key) => JSON.stringify([cat, key]);
+const shotsOf = s => P.config.shots[shotKey(s.cat, s.key)] || [];
+const shotFile = ref => (P.extras || []).find(x => x.name === ref || x.name.endsWith('/' + ref));
+const usedShots = () => new Set(Object.values(P.config.shots).flat());
+let dropped = new Set(), shotUrls = new Map();
+
+/* Screenshots are only for reading, so they can be small: at most 1280 px wide or tall, as WebP. */
+async function shrink(blob) {
+  if (!settings.shrinkShots) return blob;
+  try {
+    const image = await createImageBitmap(blob), k = Math.min(1, 1280 / Math.max(image.width, image.height));
+    const canvas = el('canvas', { width: Math.round(image.width * k), height: Math.round(image.height * k) });
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const small = await new Promise(res => canvas.toBlob(res, 'image/webp', 0.75));
+    return small && small.size < blob.size ? small : blob;
+  } catch { return blob; }
+}
+async function addShots(s, blobs) {
+  const project = P, made = [];
+  for (const blob of blobs) {
+    const small = await shrink(blob), type = (small.type.split('/')[1] || 'png').replace(/[^a-z]/g, '');
+    made.push({ ref: SHOTS + 'shot-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '.' + type, data: new Uint8Array(await small.arrayBuffer()), before: blob.size });
+  }
+  if (P !== project || !made.length) return;
+  const prefix = P.dir ? P.dirPrefix : '';
+  if (P.dir && !asset(prefix + SHOTS + '.gdignore')) { setAsset(prefix + SHOTS + '.gdignore', new TextEncoder().encode('')); }   // keeps Godot from importing them
+  group('add screenshot to ' + s.key, () => {
+    for (const m of made) changeAsset(prefix + m.ref, m.data);
+    changeConfig('add screenshot', c => { c.shots[shotKey(s.cat, s.key)] = [...shotsOf(s), ...made.map(m => m.ref)]; });
+  });
+  const kb = n => Math.max(1, Math.round(n / 1024)) + ' KB';
+  keepPlace(render);
+  say(`Screenshot added: ${kb(made.reduce((n, m) => n + m.before, 0))} → ${kb(made.reduce((n, m) => n + m.data.length, 0))}.`);
+}
+function removeShot(s, ref) {
+  dropped.add(ref);
+  changeConfig('remove screenshot from ' + s.key, c => {
+    const key = shotKey(s.cat, s.key);
+    c.shots[key] = c.shots[key].filter(x => x !== ref);
+    if (!c.shots[key].length) delete c.shots[key];
+  });
+  keepPlace(render);
+}
+function zoom(src) {
+  const box = el('div', { id: 'zoom', tabIndex: 0, onclick: () => box.remove() }, el('img', { src, alt: 'Screenshot' }));
+  box.onkeydown = e => { e.preventDefault(); e.stopPropagation(); box.remove(); };
+  document.body.append(box); box.focus();
+}
+function shotUrl(x) {
+  if (!shotUrls.has(x.data)) shotUrls.set(x.data, URL.createObjectURL(new Blob([x.data], { type: 'image/' + x.name.split('.').pop() })));
+  return shotUrls.get(x.data);
+}
+function shotsBlock(s) {
+  const input = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
+  input.onchange = () => addShots(s, [...input.files]);
+  return el('div', { className: 'shots' }, ...shotsOf(s).map(ref => {
+    const x = shotFile(ref);
+    const remove = el('button', { type: 'button', title: 'Remove screenshot', 'aria-label': 'Remove screenshot', onclick: () => removeShot(s, ref) }, '✕');
+    return el('div', { className: 'shot' }, x ? el('img', { src: shotUrl(x), alt: 'Screenshot of ' + s.key, onclick: () => zoom(shotUrl(x)) }) : el('span', { className: 'note', textContent: 'Missing file ' + ref }), remove);
+  }), el('button', { type: 'button', title: 'Choose an image, or copy a screenshot and press Ctrl+V', onclick: () => input.click() }, icon('image'), ' Add screenshot'),
+  el('span', { className: 'note', textContent: 'or Ctrl+V' }), input);
+}
+document.addEventListener('paste', e => {
+  if (!P || !view.sel || view.assets || $('dlg').open) return;
+  const images = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+  /* A copied spreadsheet cell or web text also carries a picture: the text wins inside a text box. */
+  if (!images.length || (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.clipboardData.getData('text/plain'))) return;
+  e.preventDefault(); addShots(view.sel, images);
+});
+/* Before saving: a removed screenshot also leaves the disk. Only ones removed here are ever deleted. */
+async function tidyShots() {
+  const used = usedShots();
+  for (const x of [...P.extras]) {
+    if (!OURS.test(x.name)) continue;
+    const ref = x.name.slice(x.name.indexOf(SHOTS));
+    if (used.has(ref)) { if (x.gone) { x.gone = false; dirty.add(x.name); } continue; }
+    dirty.delete(x.name);
+    if (dropped.has(ref) && x.handle && P.dir) {
+      try {
+        const folder = x.name.slice(P.dirPrefix.length).split('/');
+        let dir = P.dir;
+        for (const p of folder.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
+        await dir.removeEntry(folder[folder.length - 1]);
+        x.handle = null; x.gone = true;
+      } catch {}
+    }
+  }
+}
+/* Projects with no folder: the pictures live in this browser. */
+function keepShots() {
+  if (!P || P.dir) return;
+  const used = usedShots(), list = P.extras.filter(x => isShot(x.name) && used.has(x.name)).map(x => ({ name: x.name, data: x.data }));
+  for (const x of list) dirty.delete(x.name);
+  db('readwrite', s => list.length ? s.put(list, 'shots.' + P.name) : s.delete('shots.' + P.name)).catch(() => say('The browser could not keep the screenshots. Export as zip to save them.'));
+}
+async function restoreShots() {
+  const project = P;
+  if (P.dir || !usedShots().size) return;
+  const list = await db('readonly', s => s.get('shots.' + project.name)).catch(() => null);
+  if (P !== project || !list) return;
+  for (const x of list) if (!shotFile(x.name)) P.extras.push(x);
+  keepPlace(render);
+}
+/* ---------- questions with more than two answers ---------- */
+function choose(title, text, options) {
+  const d = $('dlg');
+  d.className = 'drop'; d.onkeydown = null;
+  d.replaceChildren(el('form', { method: 'dialog' }, el('h3', { textContent: title }), el('p', { textContent: text }),
+    el('div', { className: 'actions' }, ...options.map(([value, label], i) => el('button', { value, className: i ? '' : 'primary', textContent: label })),
+      el('button', { value: '', textContent: 'Cancel' }))));
+  d.returnValue = '';
+  if (!d.open) d.showModal();
+  return new Promise(res => d.onclose = () => res(d.returnValue));
+}
+/* Before the open project goes away. False means: stay here. */
+async function leaveProject() {
+  if (!P || !dirty.size) return true;
+  const answer = await choose('Save your changes?', P.name + ' has unsaved changes.', [['save', 'Save'], ['drop', "Don't save"]]);
+  if (answer === 'drop') { await db('readwrite', s => s.delete('recovery')).catch(() => {}); return true; }
+  if (answer !== 'save') return false;
+  await save();
+  return !dirty.size;
+}
+/* Something was imported while a project is open: add it, or open it instead? */
+async function arrive(incoming, label) {   // incoming: {project, name, extras, config}
+  const answer = await choose('Import "' + label + '"', `Add it to "${P.name}", or open it as a separate project?`, [['add', 'Add to ' + P.name], ['new', 'Open as new project']]);
+  if (answer === 'add') return await addToProject(incoming, label);
+  return answer === 'new' && await leaveProject();
+}
+
+/* ---------- adding another project's strings to this one ---------- */
+async function addToProject({ project, extras = [], config }, label) {
+  const langs = Object.keys(project.langs).filter(l => Object.keys(project.langs[l]).length), mine = Object.keys(P.langs);
+  if (langs.some(n => /[\\/]|\.\.|^__proto__$/.test(n))) return alert('Unsafe language name.');
+  const localeOf = (owner, l) => Object.values(owner[l] || {}).map(f => C.index(f.doc).get('locale')?.value).find(Boolean);
+  /* "pt" goes to the language whose name or header says pt. */
+  const guess = n => mine.find(m => m.toLowerCase() === n.toLowerCase())
+    || mine.find(m => [localeOf(P.langs, m), m].includes(localeOf(project.langs, n) || n)) || '';
+  const picks = langs.map(n => [n, pickOne(guess(n), [...mine.map(m => [m, m]), ['', 'New language: ' + n], ['-', 'Skip']], () => {})]);
+  const theirs = el('input', { type: 'radio', name: 'who', checked: true }), keep = el('input', { type: 'radio', name: 'who' });
+  const body = el('div', {}, el('table', {}, ...picks.map(([n, s]) => field(n, s))),
+    el('label', { className: 'toggle' }, theirs, ' Where both have a text, use the imported one'),
+    el('label', { className: 'toggle' }, keep, ' Where both have a text, keep mine'),
+    el('p', { className: 'note', textContent: 'Empty imported texts never erase yours. One undo takes the whole import back.' }));
+  if (!await dialog('Add to ' + P.name, body, 'Add')) return false;
+  const target = new Map(picks.map(([n, s]) => [n, s.value === '-' ? null : s.value || n]).filter(([, t]) => t));
+  const overwrite = theirs.checked, header = new Set([...HEADER, ...headerFields()]);
+
+  /* Which of my files does each string belong in? */
+  const cats = catNames(), owner = new Map();
+  for (const s of strings()) if (!owner.has(s.key)) owner.set(s.key, s.cat);
+  const inKeys = [...target.keys()].flatMap(l => Object.values(project.langs[l]).flatMap(f => [...C.index(f.doc).keys()]));
+  const score = cat => inKeys.filter(k => owner.get(k) === cat).length;
+  const usual = cats.map(c => [score(c), c]).sort((a, b) => b[0] - a[0])[0];
+  const fallback = usual?.[0] ? usual[1] : 'imported';
+  const catFor = (cat, key) => P.mode === 'files' ? '' : cats.includes(cat) ? cat : cat || (owner.get(key) ?? fallback);
+
+  let added = 0, changed = 0;
+  group('import ' + label, () => {
+    const jobs = new Map();   // one entry per file of mine
+    for (const [from, to] of target) for (const [cat, f] of Object.entries(project.langs[from])) {
+      for (const [key, e] of C.index(f.doc)) {
+        const into = catFor(cat, key), id = uid(to, into);
+        if (!jobs.has(id)) jobs.set(id, { to, into, source: f.doc, list: [] });
+        jobs.get(id).list.push({ key, ...e, note: f.doc });
+      }
+    }
+    for (const { to, into, source, list } of jobs.values()) {
+      change('import ' + label, [[to, into]], () => {
+        const isNew = !file(to, into), doc = ensureFile(to, into).doc;
+        if (isNew && list.every(e => e.note === source) && C.index(source).size === list.length) {   // a new file: take it as it is
+          doc.lines = C.parseLang(C.serialize(source)).lines; doc.bom = source.bom; doc.eol = source.eol;
+          added += list.length; list.forEach(e => edited.add(uid(into, e.key)));
+          return;
+        }
+        const have = C.index(doc), fresh = new Map(), mineSections = new Set(C.sections(doc));
+        for (const e of list) {
+          const old = have.get(e.key);
+          if (!old) {
+            C.setValue(doc, e.key, e.value); added++;
+            if (e.comment) C.setComment(doc, e.key, e.comment);
+            if (e.section) fresh.set(e.section, [...(fresh.get(e.section) || []), e.key]);
+          } else {
+            if (e.value && e.value !== old.value && !header.has(e.key) && (overwrite || !old.value)) { C.setValue(doc, e.key, e.value); changed++; } else if (e.value !== old.value) continue;
+            if (e.comment && (overwrite || !old.comment)) C.setComment(doc, e.key, e.comment);
+          }
+          edited.add(uid(into, e.key));
+        }
+        for (const [name, keys] of fresh) {
+          C.moveToSection(doc, keys, name);
+          const note = !mineSections.has(name) && C.sectionComment(source, name);
+          if (note) C.setSectionComment(doc, name, note);
+        }
+      });
+    }
+    /* Images and text files go to the matching language folder. */
+    const any = Object.values(Object.values(P.langs).find(c => Object.keys(c).length))[0].path;
+    const base = any.split('/').slice(0, P.mode === 'folders' ? P.depth : any.split('/').length - 1).map(x => x + '/').join('');
+    for (const x of extras) {
+      if (isShot(x.name)) continue;
+      const parts = x.name.split('/'), at = project.mode === 'folders' ? project.depth : -1;
+      if (at >= 0 && parts.length > at + 1 && project.langs[parts[at]] && !target.has(parts[at])) continue;
+      const to = target.get(parts[at]);
+      const name = to ? base + to + '/' + parts.slice(at + 1).join('/') : base + parts.slice(Math.max(0, at)).join('/');
+      if (!asset(name) || overwrite) changeAsset(name, x.data);
+    }
+    if (config) changeConfig('import settings', c => {
+      for (const [k, id] of [['colors', 'match'], ['glossary', 'term'], ['placeholders', 'name'], ['groups', 'name']])
+        c[k] = [...c[k], ...(config[k] || []).filter(x => !c[k].some(y => y[id] === x[id]))];
+      c.notes = { ...config.notes, ...c.notes };
+    });
+  });
+  view.assets = false; fillLanguages([ref(), tgt()]); keepPlace(render);
+  say(`Imported ${label}: ${added} new string(s), ${changed} replaced. Undo reverts it.`);
+  return false;   // the open project stays
+}
+/* Renamed or moved keys keep their screenshots and review marks. */
+function moveMeta(pairs) {
+  changeConfig('keep screenshots and marks', c => {
+    for (const [cat, key, toCat, to] of pairs) {
+      const a = JSON.stringify([cat, key]), b = JSON.stringify([toCat, to]);
+      if (a === b) continue;
+      if (c.shots[a]) { c.shots[b] = c.shots[a]; delete c.shots[a]; }
+      for (const l of Object.keys(P.langs)) {
+        const old = JSON.stringify([l, cat, key]);
+        if (c.status[old] !== undefined) { c.status[JSON.stringify([l, toCat, to])] = c.status[old]; delete c.status[old]; }
+      }
+    }
+  });
+}
 /* ---------- dialogs ---------- */
 function dialog(title, body, ok = 'OK', wide = false) {
   const d = $('dlg');
@@ -1627,6 +1948,12 @@ function dialog(title, body, ok = 'OK', wide = false) {
     el('div', { className: 'actions' }, ok ? el('button', { value: 'ok', className: 'primary', textContent: ok }) : null,
       el('button', { value: '', textContent: ok ? 'Cancel' : 'Close', formNoValidate: true }))));
   d.returnValue = '';
+  /* In Settings and in Find and replace, Enter only applies the field; it never closes or replaces. */
+  d.onkeydown = e => {
+    const t = e.target;
+    if (e.key !== 'Enter' || e.isComposing || (ok && ok !== 'Replace all') || t.tagName !== 'INPUT' || t.type === 'file') return;
+    e.preventDefault(); t.blur(); if (t.isConnected) t.focus();
+  };
   if (!d.open) d.showModal();
   d.querySelector('input,textarea,select:not([hidden])')?.focus();
   return new Promise(res => d.onclose = () => res(d.returnValue === 'ok'));
@@ -1723,7 +2050,7 @@ function showHistory() {
 const SHORTCUTS = [['Tab', 'Focus on the current string'], ['Enter', 'Next string'], ['Shift+Enter', 'Insert \\n'], ['Ctrl+Enter', 'Mark reviewed and go next'], ['Ctrl+E', 'Insert a placeholder'],
   ['↑ ↓ ← →', 'Move around the tree'], ['Shift+↑ / ↓', 'Previous / next category'], ['Ctrl+↑ / ↓', 'Reorder in the tree'], ['Alt+Shift+↓ / ↑', 'Expand / collapse the whole tree'],
   ['Ctrl+X, C, V', 'Cut, copy, paste in the tree'], ['F2 / Del', 'Rename / delete in the tree'], ['Ctrl+S', 'Save'], ['Ctrl+Z', 'Undo'], ['Ctrl+Y or Ctrl+Shift+Z', 'Redo'],
-  ['Ctrl+F', 'Search'], ['Ctrl+Shift+F', 'Find and replace'], ['Ctrl+H', 'Edit history'], ['Ctrl+O', 'Open a .lang file'], ['Ctrl+R', 'Reload from disk']];
+  ['Ctrl+F', 'Search'], ['Ctrl+Shift+F', 'Find and replace'], ['Ctrl+V', 'Attach a copied screenshot to the selected string'], ['Ctrl+H', 'Edit history'], ['Ctrl+O', 'Open a .lang file'], ['Ctrl+R', 'Reload from disk']];
 /* Rows of inputs that save as soon as you leave a field. */
 function listEditor(items, cols, commit) {
   const many = cols.length > 3, body = el(many ? 'div' : 'table'), rows = [];
@@ -1745,11 +2072,42 @@ const colorCols = [{ id: 'match', label: 'Category, file or key prefix (ui, Dial
 const glossaryCols = () => [{ id: 'term', label: 'Term' }, ...(P ? Object.keys(P.langs).filter(l => l !== ref()) : []).map(l => ({ id: l, label: l })), { id: 'note', label: 'Note' }];
 const appSet = (k, v) => { settings[k] = v; saveSettings(); };
 const projectSet = (k, label) => v => changeConfig(label, c => { c[k] = v; });
+const toggle = (k, label) => el('label', { className: 'toggle' }, el('input', { type: 'checkbox', checked: settings[k], onchange: e => appSet(k, e.target.checked) }), ' ' + label);
+const fontList = () => el('datalist', { id: 'fontList' }, ...['Segoe UI', 'Arial', 'Calibri', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Georgia', 'Consolas', 'Comic Sans MS', 'Atkinson Hyperlegible', 'OpenDyslexic', 'Noto Sans'].filter(hasFont).map(v => el('option', { value: v })));
+function hasFont(name) {
+  const c = document.createElement('canvas').getContext('2d');
+  return ['monospace', 'serif'].some(base => {
+    const width = font => { c.font = '72px ' + font; return c.measureText('mmmwwwlliWQ0O@ Привет').width; };
+    return width(JSON.stringify(name) + ',' + base) !== width(base);
+  });
+}
+function treePage() {
+  const current = separators();
+  const boxes = [['.', 'dot'], ['_', 'underscore'], ['-', 'dash'], ['/', 'slash'], [':', 'colon'], ['§', 'section sign']].map(([ch, name]) => {
+    const box = el('input', { type: 'checkbox', checked: current.includes(ch), value: ch });
+    box.onchange = () => { projectSet('separators', 'change tree separators')(boxes.map(b => b.box).filter(b => b.checked).map(b => b.value).join('') + other.value.trim()); };
+    return { box, label: el('label', { className: 'toggle' }, box, el('kbd', { textContent: ch }), ' ' + name) };
+  });
+  const other = el('input', { value: [...current].filter(c => !'._-/:§'.includes(c)).join(''), placeholder: 'e.g. |#', size: 8 });
+  other.onchange = () => boxes[0].box.onchange();
+  return [hint('Keys are split into tree levels at these characters. "§ui§options_menu" with § becomes ui → options_menu.'),
+    el('div', { className: 'checks' }, ...boxes.map(b => b.label)), el('table', {}, field('Other characters', other)),
+    el('button', { type: 'button', textContent: 'Back to automatic', onclick: () => { projectSet('separators', 'automatic tree separators')(null); openSettings('Tree'); } }),
+    el('h4', { textContent: 'Smart groups' }),
+    hint('Gather keys from anywhere without renaming them or touching your files. * stands for anything: *_volume, ui*, *button*.'),
+    listEditor(P.config.groups, [{ id: 'name', label: 'Group name' }, { id: 'pattern', label: 'Keys like' }], projectSet('groups', 'edit smart groups'))];
+}
 const PAGES = [
   ['App', 'General', 'settings', () => [el('table', {}, field('CSV separator', pickOne(settings.csv, [['auto', 'Automatic (follows your system)'], [';', 'Semicolon ;'], [',', 'Comma ,']], v => appSet('csv', v)))),
-    hint('Excel in Portuguese expects semicolons. Automatic already handles that.'), el('button', { type: 'button', textContent: 'Reset app settings', onclick: () => { settings = defaults(); saveSettings(); openSettings('General'); } })]],
+    hint('Excel in Portuguese expects semicolons. Automatic already handles that.'),
+    toggle('autoProjectFile', 'Create a project file (lang-project.json) when saving into a folder'),
+    hint('It keeps colors, glossary, notes, review marks and tree settings beside your .lang files.'),
+    toggle('shrinkShots', 'Make context screenshots small (resized and saved as WebP)'), el('button', { type: 'button', textContent: 'Reset app settings', onclick: () => { settings = defaults(); saveSettings(); openSettings('General'); } })]],
   ['App', 'Appearance', 'palette', () => [el('table', {}, field('Theme', pickOne(settings.theme, [['dark', 'Dark'], ['light', 'Light']], v => appSet('theme', v))),
-    field('Text size', pickOne(settings.size, [[13, 'Small'], [15, 'Normal'], [17, 'Large'], [19, 'Extra large']], v => appSet('size', +v))))]],
+    field('Text size', pickOne(settings.size, [[13, 'Small'], [15, 'Normal'], [17, 'Large'], [19, 'Extra large']], v => appSet('size', +v))),
+    field('Typing font', el('input', { value: settings.typeFont, placeholder: 'Default', list: 'fontList', onchange: e => appSet('typeFont', e.target.value.trim()) }))),
+    fontList(), hint('The font of the text boxes and reference text. Any font installed on this computer.'),
+    toggle('projectFontInBoxes', 'Show the project font in the text boxes too')]],
   ['App', 'Shortcuts', 'keyboard', () => [el('table', {}, ...SHORTCUTS.map(([k, t]) => el('tr', {}, el('td', {}, el('kbd', { textContent: k })), el('td', { textContent: t }))))]],
   ['Every project', 'Colors', 'palette', () => [hint('These win over project colors with the same name.'), listEditor(settings.colors, colorCols, v => appSet('colors', v))]],
   ['Every project', 'Glossary', 'book', () => [hint('These win over project terms with the same name.'), listEditor(settings.glossary, glossaryCols(), v => appSet('glossary', v))]],
@@ -1760,11 +2118,23 @@ const PAGES = [
   ['This project', 'Font', 'font', () => {
     const file = el('input', { type: 'file', accept: '.ttf,.otf,.woff,.woff2' });
     file.onchange = () => { const f = file.files[0]; if (!f) return; if (f.size > 4e6) return alert('Pick a font under 4 MB.'); const r = new FileReader(); r.onload = () => { projectSet('font', 'set project font')({ name: f.name, data: r.result }); openSettings('Font'); }; r.readAsDataURL(f); };
-    const name = el('input', { value: P.config.font && !P.config.font.data ? P.config.font.name : '', placeholder: 'e.g. Comic Sans MS', onchange: () => projectSet('font', 'set project font')(name.value.trim() ? { name: name.value.trim() } : null) });
-    return [hint('Used for the text you read and translate, so you can check how your game font looks.'), el('table', {}, field('Font file', file), field('or installed font', name)),
-      P.config.font ? el('p', {}, 'Using ' + P.config.font.name + '  ', el('button', { type: 'button', textContent: 'Remove', onclick: () => { projectSet('font', 'remove project font')(null); openSettings('Font'); } })) : null,
-      el('p', { className: 'sample', textContent: 'The quick brown fox · Olá, coração · Привет · 123' })];
+    const name = el('input', { value: P.config.font && !P.config.font.data ? P.config.font.name : '', placeholder: 'e.g. Comic Sans MS', list: 'fontList' });
+    const using = el('span'), sample = el('p', { className: 'sample', textContent: 'The quick brown fox · Olá, coração · Привет · 123' });
+    const remove = el('button', { type: 'button', textContent: 'Remove', onclick: () => { projectSet('font', 'remove project font')(null); openSettings('Font'); } });
+    /* Updated in place while you type, so a click on another button is never lost. */
+    const show = (font, installed) => {
+      const missing = installed && !hasFont(font);
+      using.textContent = font ? 'Using ' + font + (missing ? ' (not found on this computer)' : '') + '  ' : 'No project font yet.';
+      sample.style.fontFamily = installed && font ? JSON.stringify(font) + ', system-ui' : '';
+      remove.hidden = !font;
+    };
+    name.oninput = () => show(name.value.trim(), true);
+    name.onchange = () => { const v = name.value.trim(); projectSet('font', 'set project font')(v ? { name: v } : null); show(v, true); };
+    show(P.config.font?.name || '', P.config.font && !P.config.font.data);
+    return [hint('Used for the preview, so you can check how your game font looks. To type with it too, turn on the option in Appearance.'), el('table', {}, field('Font file', file), field('or installed font', name)),
+      fontList(), el('p', {}, using, remove), sample];
   }, true],
+  ['This project', 'Tree', 'folders', () => treePage(), true],
   ['This project', 'File header', 'file', () => {
     const lang = tgt(), cat = Object.keys(P.langs[lang])[0] ?? catNames()[0];
     const inputs = headerFields().map(k => [k, el('input', { value: get(lang, cat, k)?.value || '' })]);
@@ -1849,7 +2219,7 @@ $('gAdd').append(tool('add', 'addString', 'String', 'New string', addString), to
 $('gTools').append(tool('focusBtn', 'focus', 'Focus', 'Focus on one string (Tab)', () => focusList ? closeFocus() : openFocus()),
   tool('slotBtn', 'braces', 'Insert', 'Insert a placeholder (Ctrl+E)', e => below(e.currentTarget, placeholderItems())),
   tool('replaceBtn', 'search', 'Replace', 'Find and replace (Ctrl+Shift+F)', findReplace));
-$('treeBar').append(...[['up', 'up', 'Move up (Ctrl+↑)', () => moveNode(-1)], ['down', 'down', 'Move down (Ctrl+↓)', () => moveNode(1)],
+$('treeBar').append(...[['treeSettings', 'settings', 'How keys are grouped', () => P && openSettings('Tree')], ['up', 'up', 'Move up (Ctrl+↑)', () => moveNode(-1)], ['down', 'down', 'Move down (Ctrl+↓)', () => moveNode(1)],
   ['expand', 'expand', 'Expand all (Alt+Shift+↓)', () => expandAll(true)], ['collapse', 'collapse', 'Collapse all (Alt+Shift+↑)', () => expandAll(false)]]
   .map(([id, name, tip, run]) => el('button', { type: 'button', id, className: 'mini', title: tip, 'aria-label': tip, onclick: run }, icon(name))));
 
@@ -1865,7 +2235,7 @@ function db(mode, fn) {
 let timer;
 function writeRecovery() {
   if (!P) return;
-  const snap = dirty.size ? { when: Date.now(), mode: P.mode, depth: P.depth, zips: P.zips.map(({ name, root, top }) => ({ name, root, top })), prefix: P.prefix, extras: P.extras.map(x => ({ name: x.name, data: x.data })), dirty: [...dirty], name: P.name, config: P.config, dirPrefix: P.dirPrefix, dir: P.dir, files: allFiles().map(([l, c]) => ({ l, c, path: file(l, c).path, text: C.serialize(file(l, c).doc) })) } : null;
+  const snap = dirty.size ? { when: Date.now(), mode: P.mode, depth: P.depth, zips: P.zips.map(({ name, root, top }) => ({ name, root, top })), prefix: P.prefix, extras: P.extras.map(x => ({ name: x.name, data: x.data })), dirty: [...dirty], name: P.name, config: P.config, hasProjectFile: P.hasProjectFile, dirPrefix: P.dirPrefix, dir: P.dir, files: allFiles().map(([l, c]) => ({ l, c, path: file(l, c).path, text: C.serialize(file(l, c).doc) })) } : null;
   db('readwrite', s => snap ? s.put(snap, 'recovery') : s.delete('recovery')).catch(() => say('Auto-recovery is not available in this browser. Save often.'));
 }
 function scheduleRecovery() { clearTimeout(timer); timer = setTimeout(writeRecovery, 600); }
@@ -1874,7 +2244,7 @@ async function recover() {
   if (!snap || !await dialog('Recover unsaved work from ' + new Date(snap.when).toLocaleString() + '?', el('p', { textContent: snap.dirty.join(', ') }), 'Recover')) return;
   const langs = Object.create(null);
   for (const f of snap.files) (langs[f.l] ||= Object.create(null))[f.c] = { path: f.path, doc: C.parseLang(f.text) };
-  load({ mode: snap.mode, depth: snap.depth, langs }, { name: snap.name, config: snap.config, dir: snap.dir, dirPrefix: snap.dirPrefix || '', zips: snap.zips || [], prefix: snap.prefix || '', extras: snap.extras || [] });
+  load({ mode: snap.mode, depth: snap.depth, langs }, { name: snap.name, config: snap.config, hasProjectFile: !!snap.hasProjectFile, dir: snap.dir, dirPrefix: snap.dirPrefix || '', zips: snap.zips || [], prefix: snap.prefix || '', extras: snap.extras || [] });
   dirty = new Set(snap.dirty); buttons(); say('Recovered. Save will download the files.');
 }
 

@@ -19,6 +19,13 @@ Firefox works too, but it downloads files instead of saving them and can't remem
 
 Every shortcut is listed in **Settings > Shortcuts**.
 
+## Adding to a project, context and grouping
+- **Import** while a project is open asks whether to add to it or open the files separately. Adding lets you match each language, keep or replace existing texts, and is one undo step. Unsaved work is never dropped without asking.
+- **Screenshots:** select a string and press Ctrl+V (or Add screenshot). In folder projects they are shrunk to WebP and saved in `lang-context/` next to your files (with a `.gdignore`, so Godot skips them). Other projects keep them in the browser; Export as zip to share them.
+- **Project file:** saving into a folder creates `lang-project.json`. Turn this off in Settings > General.
+- **Tree:** Settings > Tree chooses the characters that split keys (`.`, `§`, `_`, ...) and defines smart groups such as `*_volume`, which never change your files.
+- **Fonts:** the typing font is in Settings > Appearance. A project font shows in the preview, and in the text boxes only if you turn that on.
+
 ## Folder layouts
     localization/English.lang                one file per language
     localization/English/text.lang           one folder per language (File > Convert to language folders)
@@ -43,4 +50,3 @@ It emits `language_changed`. In exported builds, add `*.lang` to the export pres
 - Desktop app (Tauri) that opens `.lang` files on double-click
 - Review status visible in the tree
 - Machine translation suggestions (opt-in)
-- Screenshots attached to strings, for context

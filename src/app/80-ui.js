@@ -6,6 +6,12 @@ function dialog(title, body, ok = 'OK', wide = false) {
     el('div', { className: 'actions' }, ok ? el('button', { value: 'ok', className: 'primary', textContent: ok }) : null,
       el('button', { value: '', textContent: ok ? 'Cancel' : 'Close', formNoValidate: true }))));
   d.returnValue = '';
+  /* In Settings and in Find and replace, Enter only applies the field; it never closes or replaces. */
+  d.onkeydown = e => {
+    const t = e.target;
+    if (e.key !== 'Enter' || e.isComposing || (ok && ok !== 'Replace all') || t.tagName !== 'INPUT' || t.type === 'file') return;
+    e.preventDefault(); t.blur(); if (t.isConnected) t.focus();
+  };
   if (!d.open) d.showModal();
   d.querySelector('input,textarea,select:not([hidden])')?.focus();
   return new Promise(res => d.onclose = () => res(d.returnValue === 'ok'));
@@ -102,7 +108,7 @@ function showHistory() {
 const SHORTCUTS = [['Tab', 'Focus on the current string'], ['Enter', 'Next string'], ['Shift+Enter', 'Insert \\n'], ['Ctrl+Enter', 'Mark reviewed and go next'], ['Ctrl+E', 'Insert a placeholder'],
   ['↑ ↓ ← →', 'Move around the tree'], ['Shift+↑ / ↓', 'Previous / next category'], ['Ctrl+↑ / ↓', 'Reorder in the tree'], ['Alt+Shift+↓ / ↑', 'Expand / collapse the whole tree'],
   ['Ctrl+X, C, V', 'Cut, copy, paste in the tree'], ['F2 / Del', 'Rename / delete in the tree'], ['Ctrl+S', 'Save'], ['Ctrl+Z', 'Undo'], ['Ctrl+Y or Ctrl+Shift+Z', 'Redo'],
-  ['Ctrl+F', 'Search'], ['Ctrl+Shift+F', 'Find and replace'], ['Ctrl+H', 'Edit history'], ['Ctrl+O', 'Open a .lang file'], ['Ctrl+R', 'Reload from disk']];
+  ['Ctrl+F', 'Search'], ['Ctrl+Shift+F', 'Find and replace'], ['Ctrl+V', 'Attach a copied screenshot to the selected string'], ['Ctrl+H', 'Edit history'], ['Ctrl+O', 'Open a .lang file'], ['Ctrl+R', 'Reload from disk']];
 /* Rows of inputs that save as soon as you leave a field. */
 function listEditor(items, cols, commit) {
   const many = cols.length > 3, body = el(many ? 'div' : 'table'), rows = [];
@@ -124,11 +130,42 @@ const colorCols = [{ id: 'match', label: 'Category, file or key prefix (ui, Dial
 const glossaryCols = () => [{ id: 'term', label: 'Term' }, ...(P ? Object.keys(P.langs).filter(l => l !== ref()) : []).map(l => ({ id: l, label: l })), { id: 'note', label: 'Note' }];
 const appSet = (k, v) => { settings[k] = v; saveSettings(); };
 const projectSet = (k, label) => v => changeConfig(label, c => { c[k] = v; });
+const toggle = (k, label) => el('label', { className: 'toggle' }, el('input', { type: 'checkbox', checked: settings[k], onchange: e => appSet(k, e.target.checked) }), ' ' + label);
+const fontList = () => el('datalist', { id: 'fontList' }, ...['Segoe UI', 'Arial', 'Calibri', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Georgia', 'Consolas', 'Comic Sans MS', 'Atkinson Hyperlegible', 'OpenDyslexic', 'Noto Sans'].filter(hasFont).map(v => el('option', { value: v })));
+function hasFont(name) {
+  const c = document.createElement('canvas').getContext('2d');
+  return ['monospace', 'serif'].some(base => {
+    const width = font => { c.font = '72px ' + font; return c.measureText('mmmwwwlliWQ0O@ Привет').width; };
+    return width(JSON.stringify(name) + ',' + base) !== width(base);
+  });
+}
+function treePage() {
+  const current = separators();
+  const boxes = [['.', 'dot'], ['_', 'underscore'], ['-', 'dash'], ['/', 'slash'], [':', 'colon'], ['§', 'section sign']].map(([ch, name]) => {
+    const box = el('input', { type: 'checkbox', checked: current.includes(ch), value: ch });
+    box.onchange = () => { projectSet('separators', 'change tree separators')(boxes.map(b => b.box).filter(b => b.checked).map(b => b.value).join('') + other.value.trim()); };
+    return { box, label: el('label', { className: 'toggle' }, box, el('kbd', { textContent: ch }), ' ' + name) };
+  });
+  const other = el('input', { value: [...current].filter(c => !'._-/:§'.includes(c)).join(''), placeholder: 'e.g. |#', size: 8 });
+  other.onchange = () => boxes[0].box.onchange();
+  return [hint('Keys are split into tree levels at these characters. "§ui§options_menu" with § becomes ui → options_menu.'),
+    el('div', { className: 'checks' }, ...boxes.map(b => b.label)), el('table', {}, field('Other characters', other)),
+    el('button', { type: 'button', textContent: 'Back to automatic', onclick: () => { projectSet('separators', 'automatic tree separators')(null); openSettings('Tree'); } }),
+    el('h4', { textContent: 'Smart groups' }),
+    hint('Gather keys from anywhere without renaming them or touching your files. * stands for anything: *_volume, ui*, *button*.'),
+    listEditor(P.config.groups, [{ id: 'name', label: 'Group name' }, { id: 'pattern', label: 'Keys like' }], projectSet('groups', 'edit smart groups'))];
+}
 const PAGES = [
   ['App', 'General', 'settings', () => [el('table', {}, field('CSV separator', pickOne(settings.csv, [['auto', 'Automatic (follows your system)'], [';', 'Semicolon ;'], [',', 'Comma ,']], v => appSet('csv', v)))),
-    hint('Excel in Portuguese expects semicolons. Automatic already handles that.'), el('button', { type: 'button', textContent: 'Reset app settings', onclick: () => { settings = defaults(); saveSettings(); openSettings('General'); } })]],
+    hint('Excel in Portuguese expects semicolons. Automatic already handles that.'),
+    toggle('autoProjectFile', 'Create a project file (lang-project.json) when saving into a folder'),
+    hint('It keeps colors, glossary, notes, review marks and tree settings beside your .lang files.'),
+    toggle('shrinkShots', 'Make context screenshots small (resized and saved as WebP)'), el('button', { type: 'button', textContent: 'Reset app settings', onclick: () => { settings = defaults(); saveSettings(); openSettings('General'); } })]],
   ['App', 'Appearance', 'palette', () => [el('table', {}, field('Theme', pickOne(settings.theme, [['dark', 'Dark'], ['light', 'Light']], v => appSet('theme', v))),
-    field('Text size', pickOne(settings.size, [[13, 'Small'], [15, 'Normal'], [17, 'Large'], [19, 'Extra large']], v => appSet('size', +v))))]],
+    field('Text size', pickOne(settings.size, [[13, 'Small'], [15, 'Normal'], [17, 'Large'], [19, 'Extra large']], v => appSet('size', +v))),
+    field('Typing font', el('input', { value: settings.typeFont, placeholder: 'Default', list: 'fontList', onchange: e => appSet('typeFont', e.target.value.trim()) }))),
+    fontList(), hint('The font of the text boxes and reference text. Any font installed on this computer.'),
+    toggle('projectFontInBoxes', 'Show the project font in the text boxes too')]],
   ['App', 'Shortcuts', 'keyboard', () => [el('table', {}, ...SHORTCUTS.map(([k, t]) => el('tr', {}, el('td', {}, el('kbd', { textContent: k })), el('td', { textContent: t }))))]],
   ['Every project', 'Colors', 'palette', () => [hint('These win over project colors with the same name.'), listEditor(settings.colors, colorCols, v => appSet('colors', v))]],
   ['Every project', 'Glossary', 'book', () => [hint('These win over project terms with the same name.'), listEditor(settings.glossary, glossaryCols(), v => appSet('glossary', v))]],
@@ -139,11 +176,23 @@ const PAGES = [
   ['This project', 'Font', 'font', () => {
     const file = el('input', { type: 'file', accept: '.ttf,.otf,.woff,.woff2' });
     file.onchange = () => { const f = file.files[0]; if (!f) return; if (f.size > 4e6) return alert('Pick a font under 4 MB.'); const r = new FileReader(); r.onload = () => { projectSet('font', 'set project font')({ name: f.name, data: r.result }); openSettings('Font'); }; r.readAsDataURL(f); };
-    const name = el('input', { value: P.config.font && !P.config.font.data ? P.config.font.name : '', placeholder: 'e.g. Comic Sans MS', onchange: () => projectSet('font', 'set project font')(name.value.trim() ? { name: name.value.trim() } : null) });
-    return [hint('Used for the text you read and translate, so you can check how your game font looks.'), el('table', {}, field('Font file', file), field('or installed font', name)),
-      P.config.font ? el('p', {}, 'Using ' + P.config.font.name + '  ', el('button', { type: 'button', textContent: 'Remove', onclick: () => { projectSet('font', 'remove project font')(null); openSettings('Font'); } })) : null,
-      el('p', { className: 'sample', textContent: 'The quick brown fox · Olá, coração · Привет · 123' })];
+    const name = el('input', { value: P.config.font && !P.config.font.data ? P.config.font.name : '', placeholder: 'e.g. Comic Sans MS', list: 'fontList' });
+    const using = el('span'), sample = el('p', { className: 'sample', textContent: 'The quick brown fox · Olá, coração · Привет · 123' });
+    const remove = el('button', { type: 'button', textContent: 'Remove', onclick: () => { projectSet('font', 'remove project font')(null); openSettings('Font'); } });
+    /* Updated in place while you type, so a click on another button is never lost. */
+    const show = (font, installed) => {
+      const missing = installed && !hasFont(font);
+      using.textContent = font ? 'Using ' + font + (missing ? ' (not found on this computer)' : '') + '  ' : 'No project font yet.';
+      sample.style.fontFamily = installed && font ? JSON.stringify(font) + ', system-ui' : '';
+      remove.hidden = !font;
+    };
+    name.oninput = () => show(name.value.trim(), true);
+    name.onchange = () => { const v = name.value.trim(); projectSet('font', 'set project font')(v ? { name: v } : null); show(v, true); };
+    show(P.config.font?.name || '', P.config.font && !P.config.font.data);
+    return [hint('Used for the preview, so you can check how your game font looks. To type with it too, turn on the option in Appearance.'), el('table', {}, field('Font file', file), field('or installed font', name)),
+      fontList(), el('p', {}, using, remove), sample];
   }, true],
+  ['This project', 'Tree', 'folders', () => treePage(), true],
   ['This project', 'File header', 'file', () => {
     const lang = tgt(), cat = Object.keys(P.langs[lang])[0] ?? catNames()[0];
     const inputs = headerFields().map(k => [k, el('input', { value: get(lang, cat, k)?.value || '' })]);
@@ -228,7 +277,7 @@ $('gAdd').append(tool('add', 'addString', 'String', 'New string', addString), to
 $('gTools').append(tool('focusBtn', 'focus', 'Focus', 'Focus on one string (Tab)', () => focusList ? closeFocus() : openFocus()),
   tool('slotBtn', 'braces', 'Insert', 'Insert a placeholder (Ctrl+E)', e => below(e.currentTarget, placeholderItems())),
   tool('replaceBtn', 'search', 'Replace', 'Find and replace (Ctrl+Shift+F)', findReplace));
-$('treeBar').append(...[['up', 'up', 'Move up (Ctrl+↑)', () => moveNode(-1)], ['down', 'down', 'Move down (Ctrl+↓)', () => moveNode(1)],
+$('treeBar').append(...[['treeSettings', 'settings', 'How keys are grouped', () => P && openSettings('Tree')], ['up', 'up', 'Move up (Ctrl+↑)', () => moveNode(-1)], ['down', 'down', 'Move down (Ctrl+↓)', () => moveNode(1)],
   ['expand', 'expand', 'Expand all (Alt+Shift+↓)', () => expandAll(true)], ['collapse', 'collapse', 'Collapse all (Alt+Shift+↑)', () => expandAll(false)]]
   .map(([id, name, tip, run]) => el('button', { type: 'button', id, className: 'mini', title: tip, 'aria-label': tip, onclick: run }, icon(name))));
 

@@ -12,22 +12,38 @@ function buildTree(all) {
   const base = new Map(cats.map(cat => [cat, many ? child(root, 'file', cat, { cat }) : Object.assign(root, { cat })]));
   for (const cat of cats) for (const l of langOrder()) if (P.langs[l]?.[cat])
     for (const name of C.sections(P.langs[l][cat].doc)) child(base.get(cat), 'section', name, { section: name });
-  const groups = new Set();
-  for (const s of all) { const p = s.key.split('.'); for (let i = 1; i < p.length; i++) groups.add([s.cat, s.section, p.slice(0, i).join('.')].join('\u0000')); }
+  const groups = new Set(), shared = new Map(), parts = new Map(all.map(s => [s, keyParts(s.key)]));
+  const path = (s, i) => [s.cat, s.section, ...parts.get(s).slice(0, i).map(p => p.name)].join('\u0000');
+  for (const s of all) for (let i = 1; i < parts.get(s).length; i++) groups.add(path(s, i));
+  for (const s of all) for (let i = 1; i <= parts.get(s).length; i++) shared.set(path(s, i), (shared.get(path(s, i)) || 0) + 1);
   for (const s of all) {
     let n = base.get(s.cat);
     if (s.section) n = child(n, 'section', s.section, { section: s.section });
-    const p = s.key.split('.');
+    const p = parts.get(s);
+    let depth = 0;   // how many parts became branches
     for (let i = 1; i <= p.length; i++) {
-      const prefix = p.slice(0, i).join('.');
-      if (i < p.length || groups.has([s.cat, s.section, prefix].join('\u0000'))) n = child(n, 'prefix', p[i - 1], { prefix });
+      if (i === p.length && !groups.has(path(s, i))) break;
+      /* "." and "§" always make a branch; "_" and the like only when at least two keys share it. */
+      if (i < p.length && !'.§'.includes(s.key[p[i - 1].end]) && shared.get(path(s, i)) < 2) break;
+      n = child(n, 'prefix', p[i - 1].name, { prefix: p[i - 1].prefix, clean: p[i - 1].clean, level: i - 1, next: p[i] ? s.key.slice(0, p[i].start) : p[i - 1].prefix + (separators()[0] || '') });
+      depth = i;
     }
-    const leaf = child(n, 'key', p[p.length - 1], { key: s.key, string: s });
+    const at = Math.min(depth, p.length - 1), name = depth === p.length ? p[at].name : s.key.slice(p[at].start);
+    const leaf = child(n, 'key', name, { key: s.key, string: s });
     for (let x = leaf; x; x = x.parent) x.items.push(s);
+  }
+  /* Smart groups: a second way in to keys that match a pattern. Files are not touched. */
+  for (const g of P.config.groups) {
+    if (!g.pattern) continue;
+    const pattern = g.pattern.includes('*') ? '^' + g.pattern.split('*').map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$' : g.pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(pattern, 'i'), items = all.filter(s => re.test(s.key));
+    const n = child(root, 'group', g.name, { cat: undefined, section: undefined });
+    n.items = items;
+    for (const s of items) child(n, 'key', s.cat + ' ' + s.key, { name: s.key, key: s.key, cat: s.cat, section: s.section, string: s }).items = [s];
   }
   return root;
 }
-const nodeColor = n => n.type === 'key' ? colorFor(n.key) : n.type === 'prefix' ? colorFor(n.prefix) : n.type === 'root' ? null : colorFor(n.name);
+const nodeColor = n => n.type === 'key' ? colorFor(n.key) : n.type === 'prefix' ? colorFor(n.prefix, n.clean) : n.type === 'root' ? null : colorFor(n.name);
 function counts(row, n) {
   const miss = n.items.filter(isMissing).length;
   row.querySelectorAll('.total,.miss').forEach(e => e.remove());
@@ -58,8 +74,9 @@ function renderTree() {
     return out;
   };
   const out = draw(root);
-  if (P.extras.length) out.push(el('div', { className: 'node file' + (view.assets ? ' sel' : ''), onclick: () => { view.assets = true; view.sel = null; render(); } },
-    el('span', { className: 'twist' }), el('span', { className: 'name', textContent: 'Images & text files' }), el('span', { className: 'total', textContent: P.extras.length })));
+  const files = P.extras.filter(x => !isShot(x.name)).length;
+  if (files) out.push(el('div', { className: 'node file' + (view.assets ? ' sel' : ''), onclick: () => { view.assets = true; view.sel = null; render(); } },
+    el('span', { className: 'twist' }), el('span', { className: 'name', textContent: 'Images & text files' }), el('span', { className: 'total', textContent: files })));
   $('tree').replaceChildren(...out);
   $('tree').scrollTop = scroll;
 }
@@ -85,6 +102,7 @@ function treeStep(delta) {
 function moveNode(delta) {
   const n = nodes.get(view.node);
   if (!n || n.type === 'root') return say('Pick something in the tree to move.');
+  if (n.type === 'group' || n.parent.type === 'group') return say('Smart groups only gather keys. Move them in their own category.');
   if (n.type === 'file') return say('Files have no stored order, so they stay where they are.');
   const siblings = [...n.parent.kids.values()].filter(x => (x.type === 'section') === (n.type === 'section'));
   const other = siblings[siblings.indexOf(n) + delta];
@@ -144,7 +162,7 @@ async function addString() {
   const at = nodes.get(view.node) || {};
   const cat = catSelect(at.cat), section = el('select');
   fillSections(section, cat.value, at.section); cat.onchange = () => fillSections(section, cat.value);
-  const key = el('input', { value: at.type === 'prefix' ? at.prefix + '.' : '', placeholder: 'ui.pause.buttons.continue' });
+  const key = el('input', { value: at.type === 'prefix' ? at.next : '', placeholder: 'ui.pause.buttons.continue' });
   const val = el('input', { placeholder: 'Text in ' + ref() });
   const table = el('table', {}, cat.hidden ? null : field('File', cat), field('Category', section), field('Key', key), field('Text', val));
   if (!await dialog('New string', table, 'Add')) return;
@@ -175,7 +193,7 @@ async function addCategory() {
   if (node) { for (let p = node.parent; p; p = p.parent) view.open.add(p.id); selectNode(node.id); }
 }
 async function renameNode(n) {
-  if (!n || n.type === 'root' || n.type === 'file') return say('Only categories and keys can be renamed.');
+  if (!n || ['root', 'file', 'group'].includes(n.type)) return say('Only categories and keys can be renamed.');
   const old = n.type === 'section' ? n.name : n.key || n.prefix;
   const input = el('input', { value: old, size: 40 });
   if (!await dialog('Rename in every language', input, 'Rename')) return;
@@ -186,23 +204,26 @@ async function renameNode(n) {
     const targets = filesOfCat(n.cat);
     change('rename ' + old, targets, () => targets.forEach(([l, c]) => C.renameSection(file(l, c).doc, old, to)));
   } else {
-    const pairs = n.items.map(s => [s.key, n.type === 'key' ? to : to + s.key.slice(old.length)]);
+    const pairs = n.items.map(s => [s.key, n.type === 'key' ? to : to + s.key.slice(keyParts(s.key)[n.level].end)]);
     if (!goodKey(to) || pairs.some(([a, b]) => a !== b && filesWith(n.cat, b).length)) return alert('Invalid name, or that key already exists.');
     const targets = filesOfCat(n.cat);
-    change('rename ' + old, targets, () => targets.forEach(([l, c]) => pairs.forEach(([a, b]) => C.renameKey(file(l, c).doc, a, b))));
+    group('rename ' + old, () => {
+      change('rename ' + old, targets, () => targets.forEach(([l, c]) => pairs.forEach(([a, b]) => C.renameKey(file(l, c).doc, a, b))));
+      moveMeta(pairs.map(([a, b]) => [n.cat, a, n.cat, b]));
+    });
     pairs.forEach(([, b]) => edited.add(uid(n.cat, b)));
   }
   view.node = ''; view.sel = null; render();
 }
 async function deleteNode(n) {
-  if (!n || n.type === 'root' || n.type === 'file') return say('Only categories and keys can be deleted.');
+  if (!n || ['root', 'file', 'group'].includes(n.type)) return say('Only categories and keys can be deleted.');
   if (!await dialog(`Delete "${n.key || n.prefix || n.name}" (${n.items.length} strings) from every language?`, el('p', { textContent: 'You can undo this.' }), 'Delete')) return;
   const targets = filesOfCat(n.cat), keys = n.items.map(s => s.key);
   change('delete ' + n.name, targets, () => targets.forEach(([l, c]) => { keys.forEach(k => C.removeKey(file(l, c).doc, k)); if (n.type === 'section') C.removeSectionHeader(file(l, c).doc, n.name); }));
   view.node = n.parent.id; view.sel = null; render();
 }
 function copyNode(n, cut) {
-  if (!n || n.type === 'root' || n.type === 'file' || !n.items.length) return say('Pick strings or a category to copy.');
+  if (!n || ['root', 'file', 'group'].includes(n.type) || !n.items.length) return say('Pick strings or a category to copy.');
   clip = { cat: n.cat, keys: n.items.map(s => s.key), cut: !!cut };
   say((cut ? 'Cut ' : 'Copied ') + clip.keys.length + ' string(s). Pick a place in the tree and paste.');
 }
@@ -210,7 +231,8 @@ function transfer(keys, from, to, section, cut, label) {
   const langs = Object.keys(P.langs).filter(l => keys.some(k => get(l, from, k)));
   const data = new Map(langs.map(l => [l, keys.map(k => get(l, from, k)).map((e, i) => e && { key: keys[i], value: e.value, comment: e.comment }).filter(Boolean)]));
   const targets = [...filesOfCat(from), ...(from === to ? [] : langs.map(l => [l, to]))];
-  change(label, targets, () => {
+  const moved = [];
+  group(label, () => { change(label, targets, () => {
     if (cut && from === to) return filesOfCat(to).forEach(([l, c]) => C.moveToSection(file(l, c).doc, keys, section));
     const names = new Map();
     for (const k of keys) {
@@ -224,13 +246,13 @@ function transfer(keys, from, to, section, cut, label) {
       for (const e of data.get(l)) { C.setValue(doc, names.get(e.key), e.value); C.setComment(doc, names.get(e.key), e.comment); }
       C.moveToSection(doc, data.get(l).map(e => names.get(e.key)), section);
     }
-    names.forEach(n => edited.add(uid(to, n)));
-  });
+    names.forEach((b, a) => { edited.add(uid(to, b)); if (cut) moved.push([from, a, to, b]); });
+  }); moveMeta(moved); });
   view.sel = null; render();
 }
 function pasteInto(n) {
   if (!clip) return say('Nothing to paste.');
-  if (!n || (n.type === 'root' && n.cat === undefined)) return say('Pick a file or category to paste into.');
+  if (!n || n.type === 'group' || (n.type === 'root' && n.cat === undefined)) return say('Pick a file or category to paste into.');
   transfer(clip.keys, clip.cat, n.cat, n.section || '', clip.cut, clip.cut ? 'move strings' : 'paste strings');
   if (clip.cut) clip = null;
 }
@@ -241,14 +263,14 @@ async function moveToCategory(n) {
   transfer(n.items.map(s => s.key), n.cat, cat.value, section.value, true, 'move ' + n.name);
 }
 async function colorNode(n) {
-  const match = n.key || n.prefix || n.name, color = el('input', { type: 'color', value: colorFor(match) || '#e06c75' }), off = el('input', { type: 'checkbox' });
+  const match = n.key || n.clean || n.name, color = el('input', { type: 'color', value: colorFor(match) || '#e06c75' }), off = el('input', { type: 'checkbox' });
   if (!await dialog('Color for ' + match, el('div', {}, color, ' ', el('label', {}, off, ' no color')), 'Apply')) return;
   changeConfig('color of ' + match, c => { c.colors = c.colors.filter(x => x.match !== match); if (!off.checked) c.colors.push({ match, color: color.value }); });
   if (settings.colors.some(c => c.match === match)) say('An app-wide color for "' + match + '" takes priority.');
   keepPlace(render);
 }
 function nodeMenu(n) {
-  const editable = !!n && !['root', 'file'].includes(n.type);
+  const editable = !!n && !['root', 'file', 'group'].includes(n.type);
   return [
     { icon: 'cut', label: 'Cut', key: 'Ctrl+X', run: () => copyNode(n, true), disabled: !editable },
     { icon: 'copy', label: 'Copy', key: 'Ctrl+C', run: () => copyNode(n), disabled: !editable },
@@ -258,7 +280,7 @@ function nodeMenu(n) {
     { icon: 'down', label: 'Move down', key: 'Ctrl+↓', run: () => moveNode(1), disabled: !editable },
     { icon: 'move', label: 'Move to…', run: () => moveToCategory(n), disabled: !editable || n.type === 'section' }, '-',
     { icon: 'note', label: 'Category note…', run: () => editNote(n), disabled: !n || !['section', 'file'].includes(n.type) },
-    { icon: 'palette', label: 'Color…', run: () => colorNode(n), disabled: !n || n.type === 'root' },
+    { icon: 'palette', label: 'Color…', run: () => colorNode(n), disabled: !n || n.type === 'root' || n.type === 'group' },
     { icon: 'trash', label: 'Delete', key: 'Del', run: () => deleteNode(n), disabled: !editable }
   ];
 }

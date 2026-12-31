@@ -50,7 +50,9 @@ async function ingest(sources, way = 'auto', opts = {}) {   // [{path, data, han
   if (way === 'auto' && picked > 1) way = 'multi';
   else if (way !== 'auto' && way !== 'multi' && holdsPacks(items)) way = 'multi';
   let langFiles = [], extras = [];
+  const pictures = [];
   for (const s of items) {
+    if (isShot(s.path)) { pictures.push(s); continue; }
     if (s.path.split('/').pop() === CONFIG) { try { opts.config = JSON.parse(decode(s.data)); } catch { bad.push(s.path + ' (not valid JSON)'); } continue; }
     if (!/\.lang$/i.test(s.path)) { extras.push(s); continue; }
     try { langFiles.push({ path: s.path, text: decode(s.data), handle: s.handle, modified: s.modified, zip: s.zip, inner: s.inner }); }
@@ -62,7 +64,6 @@ async function ingest(sources, way = 'auto', opts = {}) {   // [{path, data, han
     if (items.length) alert('No .lang files found there.');
     return;
   }
-  if (dirty.size && !confirm('Discard unsaved changes and open these files?')) return;
 
   let mode, depth = 0, prefix = '';
   if (way === 'auto') {
@@ -96,7 +97,11 @@ async function ingest(sources, way = 'auto', opts = {}) {   // [{path, data, han
   }
   const first = langFiles[0].path.split('/');
   const name = opts.name || zips[0]?.name.replace(/\.zip$/i, '') || (first.length > 1 ? first[0] : first[0].replace(/\.lang$/i, ''));
-  load(C.buildProject(langFiles, mode, depth), { name, config: opts.config, dir: opts.dir || null, dirPrefix: opts.dir ? prefix + opts.dir.name + '/' : '', zips, prefix, extras: extras.map(x => ({ name: x.path, data: x.data, handle: x.handle, modified: x.modified })) });
+  const asExtra = x => ({ name: x.path, data: x.data, handle: x.handle, modified: x.modified });
+  const built = C.buildProject(langFiles, mode, depth), others = extras.map(asExtra);
+  if (P && !opts.fromRecent && !await arrive({ project: built, extras: others, config: opts.config }, name)) return;
+  if (prefix) for (const x of pictures) x.path = prefix + x.path;
+  load(built, { name, config: opts.config, hasProjectFile: !!opts.config, dir: opts.dir || null, dirPrefix: opts.dir ? prefix + opts.dir.name + '/' : '', zips, prefix, extras: [...others, ...pictures.map(asExtra)] });
   handles = new Map(langFiles.filter(f => f.handle).map(f => [f.path, { handle: f.handle, modified: f.modified }]));
   say(`Opened ${langFiles.length} .lang file(s), ${Object.keys(P.langs).length} language(s). Nothing is written until you save.`);
   return true;
@@ -110,14 +115,15 @@ function fillLanguages(keep = []) {
   [$('refLang'), $('tgtLang')].forEach((s, i) => { s.replaceChildren(...names.map(n => el('option', { value: n, textContent: n }))); s.value = wanted[i]; });
 }
 function load(project, extra = {}) {
-  P = Object.assign({ prefix: '', extras: [], zips: [], dir: null, dirPrefix: '', name: 'Project' }, project, extra);
+  P = Object.assign({ prefix: '', extras: [], zips: [], dir: null, dirPrefix: '', name: 'Project', hasProjectFile: false }, project, extra);
+  autoSep = null; dropped = new Set();
   P.config = Object.assign(freshConfig(), P.config || store.get('project.' + P.name, {}));
   cache = null; undoStack = []; redoStack = []; dirty = new Set(); edited = new Set(); clip = null; handles = new Map();
   view = freshView(); focusList = null; $('search').value = ''; $('filter').value = '';
-  fillLanguages(); applyFont(); buttons(); render();
+  fillLanguages(); applyFont(); buttons(); render(); restoreShots();
 }
-function closeProject() {
-  if (dirty.size && !confirm('Close without saving?')) return;
+async function closeProject() {
+  if (!await leaveProject()) return;
   P = null; cache = null; dirty = new Set(); undoStack = []; redoStack = []; view = freshView(); handles = new Map();
   $('refLang').replaceChildren(); $('tgtLang').replaceChildren(); focusList = null; applyFont(); db('readwrite', s => s.delete('recovery')).catch(() => {});
   buttons(); render(); say('Ready');
@@ -156,22 +162,23 @@ let recentList = [];
 async function openRecent(entry) {
   try {
     for (const h of entry.handles) if (await h.requestPermission({ mode: 'readwrite' }) !== 'granted') return say('Permission was not given.');
-    await openHandles(entry.handles, entry.way);
+    if (!await leaveProject()) return;
+    await openHandles(entry.handles, entry.way, true);
   } catch (e) {
     if (e.name !== 'NotFoundError') return alert(e.message);
     alert(entry.name + ' was moved or deleted.');
     await db('readwrite', s => s.put(recentList.filter(r => r !== entry), 'recent')); recentList = await recents(); render();
   }
 }
-async function openHandles(list, way) {
+async function openHandles(list, way, fromRecent) {
   if (list[0].kind === 'directory') {
     const dir = list[0], out = [];
     await walk(dir, dir.name + '/', out);
-    if (await ingest(out, way, { dir, name: dir.name })) await remember({ name: dir.name, way, handles: list, when: Date.now() });
+    if (await ingest(out, way, { dir, name: dir.name, fromRecent })) await remember({ name: dir.name, way, handles: list, when: Date.now() });
   } else {
     const out = await Promise.all(list.map(async h => fromFile(await h.getFile(), h.name, h)));
     const name = list[0].name.replace(/\.(zip|lang)$/i, '') + (list.length > 1 ? ` +${list.length - 1}` : '');
-    if (await ingest(out, way) && way !== 'auto') await remember({ name, way, handles: list, when: Date.now() });
+    if (await ingest(out, way, { fromRecent }) && way !== 'auto') await remember({ name, way, handles: list, when: Date.now() });
   }
 }
 let pendingWay = 'auto';
@@ -193,7 +200,13 @@ for (const id of ['pick', 'pickDir']) $(id).onchange = async e => {
   e.target.value = '';
 };
 document.ondragover = e => e.preventDefault();
-document.ondrop = async e => { e.preventDefault(); if (e.dataTransfer.files.length) await ingest(await Promise.all([...e.dataTransfer.files].map(f => fromFile(f, f.name)))); };
+document.ondrop = async e => {
+  e.preventDefault();
+  const files = [...e.dataTransfer.files];
+  if (!files.length) return;
+  if (P && view.sel && !view.assets && files.every(f => f.type.startsWith('image/'))) return addShots(view.sel, files);
+  await ingest(await Promise.all(files.map(f => fromFile(f, f.name))));
+};
 
 const WAYS = [
   { icon: 'file', title: 'One .lang file', text: 'Edit a single language file.', run: [['Choose file', () => pickFiles('files', '.lang')]] },
@@ -209,8 +222,8 @@ function startScreen() {
   return el('div', { id: 'start' }, el('img', { src: LOGO, alt: '', className: 'logo' }), el('h2', { textContent: 'What do you want to translate?' }),
     el('div', { className: 'cards' }, ...WAYS.map(w => card(w.icon, w.title, w.text,
       el('div', { className: 'choices' }, ...w.run.map(([label, run]) => el('button', { textContent: label, onclick: run, 'aria-label': w.title + ': ' + label }))))),
-      card('recent', 'Open recent', recentList.length ? '' : window.showDirectoryPicker ? 'What you open shows up here.' : 'Remembering needs Chrome or Edge.',
-        el('div', { className: 'recent' }, ...recentList.slice(0, 4).map(r => el('button', { textContent: r.name, title: new Date(r.when).toLocaleString(), onclick: () => openRecent(r) }))))),
+      recentList.length ? card('recent', 'Open recent', '',
+        el('div', { className: 'recent' }, ...recentList.slice(0, 4).map(r => el('button', { textContent: r.name, title: new Date(r.when).toLocaleString(), onclick: () => openRecent(r) })))) : null),
     el('button', { onclick: TABLE_IMPORT }, icon('table'), ' Import a table (Excel, CSV, TSV, JSON, PO)'),
     el('p', { className: 'note', textContent: 'You can also drop files here. Everything stays on this computer.' }));
 }

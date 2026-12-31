@@ -20,10 +20,9 @@ function renderFocus() {
   if (!focusList.length) return closeFocus();
   focusAt = Math.min(focusAt, focusList.length - 1);
   const s = byId.get(focusList[focusAt]), r = get(ref(), s.cat, s.key), warn = el('div'); view.sel = s; tags(warn, s);
-  const preview = el('div', { className: 'preview' });
-  const showPreview = value => { preview.hidden = !slots(value).length; preview.textContent = 'Preview: ' + fillSample(value); };
-  const [box, bar] = editor(s, warn, showPreview);
-  showPreview(box.value);
+  const preview = previewBlock('');
+  const [box, bar] = editor(s, warn, preview.update);
+  preview.update(box.value);
   box.onkeydown = e => {
     if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
@@ -43,7 +42,7 @@ function renderFocus() {
     r?.comment ? el('div', { className: 'note', textContent: r.comment }) : null,
     one ? null : el('div', { className: 'label', textContent: ref() }),
     one ? null : el('div', { className: 'source big', textContent: r?.value ?? '—' }),
-    el('div', { className: 'label', textContent: tgt() }), box, bar, preview, warn,
+    el('div', { className: 'label', textContent: tgt() }), box, bar, preview, warn, shotsBlock(s),
     similar.length ? el('div', {}, el('div', { className: 'label', textContent: 'Suggestions' }), ...similar) : null,
     hits.length ? el('div', {}, ...hits) : null,
     others.length ? el('div', { className: 'others' }, ...others.flatMap(l => [el('b', { textContent: l }), el('span', { textContent: get(l, s.cat, s.key)?.value || '—' })])) : null,

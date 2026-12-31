@@ -25,9 +25,13 @@ async function createIn(path) {
 }
 async function save() {
   if (!P) return;
+  await tidyShots();
+  const used = usedShots();
   const all = [...projectFiles().map(f => ({ path: f.path, data: bytes(f), handle: handles.get(f.path) })),
-    ...P.extras.map(x => ({ path: x.name, data: x.data, handle: x.handle && x, asset: x }))];
-  const changed = all.filter(f => dirty.has(f.path)), config = dirty.has(CONFIG);
+    ...P.extras.filter(x => !OURS.test(x.name) || used.has(x.name.slice(x.name.indexOf(SHOTS)))).map(x => ({ path: x.name, data: x.data, handle: x.handle && x, asset: x }))];
+  /* The project file: created on save unless turned off, and always kept up to date once it exists. */
+  const changed = all.filter(f => dirty.has(f.path)), missing = !!P.dir && !P.hasProjectFile && (settings.autoProjectFile || used.size > 0);
+  const config = dirty.has(CONFIG) || missing;
   if (!changed.length && !config) return say('Nothing to save.');
   const done = [], saved = list => list.forEach(f => dirty.delete(f.path));
   try {
@@ -54,7 +58,7 @@ async function save() {
     else if (loose.length) { exportZip(); saved(loose); done.push('downloaded a zip with the whole project'); }
     if (config) {
       store.set('project.' + P.name, P.config);
-      if (P.dir) { await writeTo(await createIn(P.dirPrefix + CONFIG), configBytes(), CONFIG); done.push('saved project settings'); }
+      if (P.dir && (P.hasProjectFile || missing)) { await writeTo(await createIn(P.dirPrefix + CONFIG), configBytes(), CONFIG); P.hasProjectFile = true; done.push('saved the project file'); }
       else done.push('kept project settings in this browser (Export can save them as a file)');
       dirty.delete(CONFIG);
     }
@@ -124,39 +128,32 @@ async function importTable(s) {
     const names = Object.keys(data);
     rows = [['file', 'key', ...names], ...[...found.values()].map(f => [f.cat, f.key, ...names.map(n => f.values[n] ?? '')])];
   }
-  importRows(rows, s.path);
+  await importRows(rows, s.path);
 }
-function importRows(table, label) {
+async function importRows(table, label) {
   const [head, ...rows] = table;
   if (!head || head.length < 2) throw new Error('the table needs a key column and at least one language');
   const low = head.map(h => h.trim().toLowerCase()), k = Math.max(0, low.findIndex(h => /^(key|keys|id)$/.test(h))), fc = low.indexOf('file'), cc = low.indexOf('comment');
-  /* "pt" matches the language whose header says locale=pt */
-  const match = n => P && !P.langs[n] && Object.keys(P.langs).find(l => Object.keys(P.langs[l]).some(c => get(l, c, 'locale')?.value === n)) || n;
-  const cols = head.map((n, i) => [match(n.trim()), i]).filter(([n, i]) => n && ![k, fc, cc].includes(i));
+  const cols = head.map((n, i) => [n.trim(), i]).filter(([n, i]) => n && ![k, fc, cc].includes(i));
   if (cols.some(([n]) => /[\\/]|\.\.|^__proto__$/.test(n))) throw new Error('unsafe language name');
   const fileOf = r => (r[fc] || '').trim();
-  if (!P) {
-    const cats = [...new Set(rows.map(fileOf))];
-    if (cats.some(c => /\.\.|^[\\/]|^__proto__$/.test(c))) throw new Error('unsafe file name');
-    const split = cats.some(Boolean);
-    const project = C.buildProject(split ? cols.flatMap(([n]) => cats.filter(Boolean).map(c => ({ path: `${n}/${c}.lang`, text: '' }))) : cols.map(([n]) => ({ path: n + '.lang', text: '' })), split ? 'folders' : 'files', 0);
-    load(project, { name: label.replace(/\.[^.]+$/, '') });
-  }
-  cols.forEach(([n]) => P.langs[n] ||= Object.create(null));
-  cache = null;
-  let skipped = 0;
-  const targets = new Map(), jobs = [], known = new Set(allFiles().map(([, c]) => c));
+  const cats = [...new Set(rows.map(fileOf))];
+  if (cats.some(c => /\.\.|^[\\/]|^__proto__$/.test(c))) throw new Error('unsafe file name');
+  const split = cats.some(Boolean), base = label.replace(/\.[^.]+$/, '');
+  const files = cols.flatMap(([n]) => split ? cats.map(c => ({ path: `${n}/${c || base}.lang`, text: '', n, c })) : [{ path: n + '.lang', text: '', n, c: '' }]);
+  const project = C.buildProject(files, split ? 'folders' : 'files', 0);
+  let skipped = 0, count = 0;
   for (const r of rows) {
-    const key = r[k]?.trim(), cat = P.mode === 'files' ? '' : fileOf(r);
-    if (!goodKey(key) || (P.mode !== 'files' && !known.has(cat))) { skipped++; continue; }
-    for (const [lang, i] of cols) if (r[i]) { jobs.push([lang, cat, key, r[i], r[cc]]); targets.set(uid(lang, cat), [lang, cat]); }
-  }
-  change('import ' + label, [...targets.values()], () => {
-    for (const [lang, cat, key, value, note] of jobs) {
-      const doc = ensureFile(lang, cat).doc, isNew = C.findKey(doc, key) < 0;
-      C.setValue(doc, key, value); if (isNew && note) C.setComment(doc, key, note);
+    const key = r[k]?.trim();
+    if (!goodKey(key)) { skipped++; continue; }
+    for (const [lang, i] of cols) if (r[i]) {
+      const doc = project.langs[lang][split ? fileOf(r) || base : ''].doc, isNew = C.findKey(doc, key) < 0;
+      C.setValue(doc, key, r[i]); if (isNew && r[cc]) C.setComment(doc, key, r[cc]); count++;
     }
-  });
-  fillLanguages([ref(), tgt()]); keepPlace(render); say(`Imported ${jobs.length} values` + (skipped ? `, skipped ${skipped} rows` : '') + '. Undo reverts it.');
+  }
+  for (const [lang, set] of Object.entries(project.langs)) for (const [cat, f] of Object.entries(set)) if (!f.doc.lines.length) delete set[cat];
+  if (P && !await arrive({ project }, label)) return;
+  load(project, { name: base });
+  dirty = new Set(projectFiles().map(f => f.path)); buttons();
+  say(`Imported ${count} values` + (skipped ? `, skipped ${skipped} rows` : '') + '. Save to create the .lang files.');
 }
-

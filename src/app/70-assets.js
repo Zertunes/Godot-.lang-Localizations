@@ -48,6 +48,7 @@ function renderAssets() {
   urls.forEach(URL.revokeObjectURL); urls = [];
   const ref = $('refLang').value, tgt = $('tgtLang').value, pairs = new Map();
   for (const x of P.extras || []) {
+    if (isShot(x.name)) continue;
     const parts = x.name.split('/');
     if (P.mode === 'folders' && parts.length > P.depth + 1 && P.langs[parts[P.depth]]) {
       if (![ref, tgt].includes(parts[P.depth])) continue;

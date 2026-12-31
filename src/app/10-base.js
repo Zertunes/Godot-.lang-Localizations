@@ -7,20 +7,20 @@ let undoStack = [], redoStack = [], dirty = new Set(), edited = new Set();
 let view, clip = null, nodes = new Map(), focusList = null, focusAt = 0;
 const freshView = () => ({ node: '', sel: null, limit: 200, open: new Set(), assets: false });
 const APP = 'LangForge', CONFIG = 'lang-project.json';
-const freshConfig = () => ({ colors: [], glossary: [], placeholders: [], headerKeys: null, font: null, notes: {}, status: {} });
+const freshConfig = () => ({ colors: [], glossary: [], placeholders: [], headerKeys: null, font: null, notes: {}, status: {}, separators: null, groups: [], shots: {} });
 let lastEditor = null;
 view = freshView();
-const defaults = () => ({ colors: [], glossary: [], theme: 'dark', size: 15, csv: 'auto' });
+const defaults = () => ({ colors: [], glossary: [], theme: 'dark', size: 15, csv: 'auto', typeFont: '', projectFontInBoxes: false, autoProjectFile: true, shrinkShots: true });
 let settings = Object.assign(defaults(), store.get('settings', {}));
 function applySettings() {
   document.documentElement.dataset.theme = settings.theme;
   document.documentElement.style.setProperty('--fs', settings.size + 'px');
 }
-const saveSettings = () => { store.set('settings', settings); applySettings(); };
+const saveSettings = () => { store.set('settings', settings); applySettings(); applyFont(); };
 
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) k === 'style' ? e.style.cssText = v : k in e ? e[k] = v : e.setAttribute(k, v);
+  for (const [k, v] of Object.entries(props)) k === 'style' ? e.style.cssText = v : k in e && k !== 'list' ? e[k] = v : e.setAttribute(k, v);
   e.append(...kids.filter(k => k !== null && k !== undefined));
   return e;
 }
@@ -56,7 +56,7 @@ function icon(name) {
 }
 const say = m => $('status').textContent = m;
 const uid = (cat, key) => cat + '\u0000' + key;
-const file = (lang, cat) => P.langs[lang][cat];
+const file = (lang, cat) => P.langs[lang]?.[cat];
 const ref = () => $('refLang').value, tgt = () => $('tgtLang').value;
 
 /* ---------- model ---------- */
@@ -104,9 +104,30 @@ function glossary() {
   }
   return [...map.values()];
 }
+/* How keys are cut into tree levels: "ui.pause" or "§ui§options_menu". */
+let autoSep = null;
+function separators() {
+  if (typeof P.config.separators === 'string') return P.config.separators;
+  if (autoSep === null) {
+    const all = strings();
+    autoSep = '.' + (all.filter(s => s.key.includes('§')).length > all.length / 5 ? '§' : '');
+  }
+  return autoSep;
+}
+function keyParts(key) {
+  const seps = separators(), parts = [];
+  let from = -1;
+  for (let i = 0; i <= key.length; i++) {
+    const cut = i === key.length || seps.includes(key[i]);
+    if (!cut && from < 0) from = i;
+    if (cut && from >= 0) { parts.push({ name: key.slice(from, i), start: from, end: i }); from = -1; }
+  }
+  if (!parts.length) parts.push({ name: key, start: 0, end: key.length });
+  parts.forEach((p, i) => { p.prefix = key.slice(0, p.end); p.clean = parts.slice(0, i + 1).map(x => x.name).join('.'); });
+  return parts;
+}
 function colorOf(s) {
-  const parts = s.key.split('.');
-  return colorFor(...parts.map((p, i) => parts.slice(0, parts.length - i).join('.')), s.section, s.cat);
+  return colorFor(s.key, ...keyParts(s.key).reverse().flatMap(p => [p.prefix, p.clean]), s.section, s.cat);
 }
 
 /* ---------- history: every change to the project is a step ---------- */
@@ -121,7 +142,7 @@ function change(label, targets, fn, tag, focus) {
   const items = before.filter(b => P.langs[b.l]?.[b.c]).map(b => ({ ...b, after: C.serialize(file(b.l, b.c).doc), path: file(b.l, b.c).path })).filter(i => i.after !== i.text);
   if (!items.length) return;
   const last = undoStack[undoStack.length - 1];
-  if (tag && last?.tag === tag && items.length === 1 && !redoStack.length) last.items[0].after = items[0].after;
+  if (tag && last?.tag === tag && last.items.length === 1 && items.length === 1 && !redoStack.length) last.items[0].after = items[0].after;
   else push({ label, tag, items, focus });
   items.forEach(i => dirty.add(i.path));
   touched();
@@ -135,10 +156,20 @@ function changeConfig(label, fn) {
   push({ label, items: [{ config: true, text: before, after }] });
   configTouched(); touched();
 }
-function configTouched() { dirty.add(CONFIG); store.set('project.' + P.name, P.config); applyFont(); }
+function configTouched() { dirty.add(CONFIG); autoSep = null; store.set('project.' + P.name, P.config); applyFont(); keepShots(); }
+/* Several changes that undo and redo as one. */
+function group(label, fn) {
+  const before = new Set(undoStack);
+  fn();
+  const fresh = undoStack.filter(s => !before.has(s));
+  if (!fresh.length) return;
+  undoStack = undoStack.filter(s => before.has(s));
+  push({ label, items: fresh.flatMap(s => s.items) });
+  buttons();
+}
 function restore(from, to, side) {
   const step = from.pop(); if (!step || !P) return;
-  for (const i of step.items) {
+  for (const i of side === 'text' ? [...step.items].reverse() : step.items) {
     if (i.config) { P.config = JSON.parse(i[side]); configTouched(); }
     else if (i.asset) setAsset(i.asset, i[side]);
     else if (i[side] === null) {
@@ -153,7 +184,7 @@ function restore(from, to, side) {
   say((side === 'text' ? 'Undid: ' : 'Redid: ') + step.label);
 }
 const undo = () => restore(undoStack, redoStack, 'text'), redo = () => restore(redoStack, undoStack, 'after');
-function touched() { cache = null; buttons(); scheduleRecovery(); }
+function touched() { cache = null; autoSep = null; buttons(); scheduleRecovery(); }
 function buttons() {
   for (const e of document.querySelectorAll('[data-needs]')) e.disabled = e.dataset.needs === 'undo' ? !undoStack.length : e.dataset.needs === 'redo' ? !redoStack.length : !P;
   $('save').querySelector('.badge')?.remove();
@@ -164,8 +195,11 @@ function buttons() {
 function ensureFile(lang, cat) {
   if (file(lang, cat)) return file(lang, cat);
   const sample = Object.keys(P.langs).find(l => P.langs[l][cat]);
-  const path = P.mode === 'folders' ? file(sample, cat).path.split('/').map((p, i) => i === P.depth ? lang : p).join('/')
-    : Object.values(Object.values(P.langs).find(c => Object.keys(c).length))[0].path.replace(/[^/]*$/, lang + '.lang');
+  const any = Object.values(Object.values(P.langs).find(c => Object.keys(c).length))[0].path;
+  const path = P.mode !== 'folders' ? any.replace(/[^/]*$/, lang + '.lang')
+    : sample ? file(sample, cat).path.split('/').map((p, i) => i === P.depth ? lang : p).join('/')
+    : [...any.split('/').slice(0, P.depth), lang, cat + '.lang'].join('/');
+  P.langs[lang] ||= Object.create(null);
   return P.langs[lang][cat] = { path, doc: { bom: false, eol: '\n', lines: [] } };
 }
 /* Set a value; a newly added key also gets the category it has in the reference. */

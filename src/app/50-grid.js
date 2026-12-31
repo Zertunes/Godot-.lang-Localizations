@@ -2,7 +2,17 @@
 function applyFont() {
   const font = P?.config.font;
   $('projectFont').textContent = font?.data ? `@font-face{font-family:"ProjectFont";src:url(${font.data})}` : '';
-  document.documentElement.style.setProperty('--pfont', font ? (font.data ? '"ProjectFont"' : JSON.stringify(font.name)) + ', system-ui' : 'inherit');
+  const project = font ? (font.data ? '"ProjectFont"' : JSON.stringify(font.name)) + ', system-ui' : 'inherit';
+  const typing = settings.typeFont ? JSON.stringify(settings.typeFont) + ', system-ui' : 'inherit';
+  document.documentElement.style.setProperty('--pfont', project);
+  document.documentElement.style.setProperty('--tfont', font && settings.projectFontInBoxes ? project : typing);
+}
+/* "Preview:" in the normal font, the string below it in the project font. */
+function previewBlock(value) {
+  const shown = el('div', { className: 'shown' }), box = el('div', { className: 'preview' }, el('span', { className: 'what', textContent: 'Preview:' }), shown);
+  box.update = v => { box.hidden = !v || !(slots(v).length || P.config.font); shown.textContent = fillSample(v); };
+  box.update(value);
+  return box;
 }
 const editorFor = id => [...document.querySelectorAll('textarea[data-id]')].find(t => t.dataset.id === id && t.offsetParent);
 /* Re-render without losing the spot you were looking at. */
@@ -102,7 +112,7 @@ function renderGrid() {
   if (note) out.push(el('div', { className: 'banner', onclick: () => editNote(node) }, icon('note'), el('span', { textContent: note })));
   for (const s of rows.slice(0, view.limit)) {
     const r = get(ref(), s.cat, s.key), color = colorOf(s), warn = el('div'); tags(warn, s);
-    const [box, bar] = editor(s, warn);
+    const [box, bar] = editor(s, warn, v => { if (view.sel?.id === s.id) $('side').querySelector('.preview')?.update(v); });
     const select = () => { if (view.sel?.id === s.id) return; view.sel = s; document.querySelectorAll('.row.sel').forEach(e => e.classList.remove('sel')); row.classList.add('sel'); renderSide(); };
     const focused = box.onfocus;
     box.onfocus = () => { focused(); select(); };
@@ -115,7 +125,7 @@ function renderGrid() {
       next();
     };
     const row = el('div', { className: 'row' + (view.sel?.id === s.id ? ' sel' : ''), 'data-id': s.id, style: color ? '--c:' + color : '', onclick: select },
-      el('div', {}, el('div', { className: 'key', textContent: s.key }), r?.comment ? el('div', { className: 'note', textContent: r.comment }) : null, warn),
+      el('div', {}, el('div', { className: 'key', textContent: s.key }), r?.comment ? el('div', { className: 'note', textContent: r.comment }) : null, shotsOf(s).length ? el('span', { className: 'hasshot', title: 'Has a context screenshot' }, icon('image'), ' ' + shotsOf(s).length) : null, warn),
       one ? null : el('div', { className: 'ref', textContent: r?.value ?? '—' }), el('div', {}, box, bar), reviewButton(s));
     out.push(row);
   }
@@ -163,7 +173,9 @@ function renderSide() {
   const hits = glossaryHits(s), similar = memoryList(s);
   $('side').replaceChildren(...[
     el('div', { className: 'key', textContent: s.key }),
+    previewBlock(get(tgt(), s.cat, s.key)?.value || ''),
     el('h3', { textContent: `Comment (saved in ${ref()})` }), note,
+    el('h3', { textContent: 'Screenshots' }), shotsBlock(s),
     similar.length ? el('h3', { textContent: 'Suggestions' }) : null, ...similar,
     el('h3', { textContent: 'Glossary' }), ...(hits.length ? hits : [el('p', { className: 'note', textContent: 'No terms in this string.' })]),
     el('h3', { textContent: 'All languages' }), ...Object.keys(P.langs).map(l => el('p', {}, el('b', { textContent: l + ': ' }), get(l, s.cat, s.key)?.value || '—'))].filter(Boolean));
