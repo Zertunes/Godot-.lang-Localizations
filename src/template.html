@@ -4,28 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LangForge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%234479e6%27/%3E%3Cpath d=%27M12 17a5 5 0 0 1 5-5h30a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H29L17 54V44a5 5 0 0 1-5-5z%27 fill=%27%23fff%27/%3E%3Cg fill=%27none%27 stroke=%27%234479e6%27 stroke-width=%274%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M27 19c-6 0-2 9-7 9 5 0 1 9 7 9M37 19c6 0 2 9 7 9-5 0-1 9-7 9%27/%3E%3C/g%3E%3C/svg%3E">
+<style id="projectFont"></style>
 <style>/*STYLE*/</style>
 </head>
 <body>
-<nav id="menubar"></nav>
+<nav id="menubar"><img id="logo" alt=""><b>LangForge</b><div id="menus"></div><span id="projectName"></span></nav>
 <header id="toolbar">
   <div class="group" id="gFile"></div>
   <div class="group" id="gHistory"></div>
-  <div class="group langs"><select id="refLang" aria-label="Reference language" title="Reference: the language you read from"></select><span id="swapSlot"></span><select id="tgtLang" aria-label="Translation language" title="The language you are editing"></select></div>
+  <div class="group langs"><label><span>Reading</span><select id="refLang"></select></label><span id="swapSlot"></span><label><span>Translating</span><select id="tgtLang"></select></label></div>
   <div class="group" id="gAdd"></div>
-  <div class="group search"><input id="search" type="search" placeholder="Search keys and text  (Ctrl+F)"><select id="filter" title="Show only…"><option value="">All strings</option><option value="missing">Missing</option><option value="warn">With warnings</option><option value="changed">Unsaved</option></select></div>
+  <div class="group" id="gTools"></div>
+  <div class="group search"><input id="search" type="search" placeholder="Search  (Ctrl+F)"><select id="filter" title="Show only…"><option value="">All strings</option><option value="missing">Missing</option><option value="warn">With warnings</option><option value="unreviewed">Needs review</option><option value="reviewed">Reviewed</option><option value="changed">Unsaved</option></select></div>
 </header>
 <main>
-  <nav id="left"><div id="treeBar"></div><div id="tree" tabindex="0" role="tree" aria-label="Keys"></div></nav>
+  <nav id="left"><div id="treeBar"><span>Keys</span></div><div id="tree" tabindex="0" role="tree" aria-label="Keys"></div></nav>
   <div id="splitter"></div>
   <section id="grid"></section>
   <aside id="side"></aside>
+  <div id="focus" hidden></div>
 </main>
-<div id="focus" hidden></div>
 <footer id="status">Ready</footer>
 <input id="pick" type="file" multiple hidden>
 <input id="pickDir" type="file" webkitdirectory hidden>
 <dialog id="dlg"></dialog>
+<script>document.getElementById("logo").src = document.querySelector("link[rel=icon]").href;</script>
 <script>/*CORE*/</script>
 <script>/*APP*/</script>
 </body>

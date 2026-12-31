@@ -159,7 +159,15 @@ function addSection(doc, name) {
   doc.lines.push({ raw: '# --------   ' + name + '   ---------' }, { raw: '' });
 }
 function renameSection(doc, from, to) { for (const l of doc.lines) if (sectionName(l) === from) l.raw = '# --------   ' + to + '   ---------'; }
-function removeSectionHeader(doc, name) { const i = headerAt(doc, name); if (i >= 0) doc.lines.splice(i, 1); }
+/* A category note is the comment lines directly above its header. */
+const noteStart = (doc, i) => { while (i > 0 && isComment(doc.lines[i - 1])) i--; return i; };
+function sectionComment(doc, name) { const i = headerAt(doc, name); return i < 0 ? '' : doc.lines.slice(noteStart(doc, i), i).map(l => l.raw.replace(/^\s*#\s?/, '')).join('\n'); }
+function setSectionComment(doc, name, text) {
+  const i = headerAt(doc, name); if (i < 0) return;
+  const start = noteStart(doc, i), add = text.trim() ? text.trim().split(/\r?\n/).map(t => ({ raw: '# ' + t })) : [];
+  doc.lines.splice(start, i - start, ...add);
+}
+function removeSectionHeader(doc, name) { const i = headerAt(doc, name); if (i >= 0) { const start = noteStart(doc, i); doc.lines.splice(start, i - start + 1); } }
 /* Cut the lines of these keys, each with its comment, keeping their order. */
 function takeKeys(doc, keys) {
   const taken = [], kept = []; let pending = [];
@@ -189,20 +197,23 @@ function moveToSection(doc, keys, name) {
   const start = name ? headerAt(doc, name) + 1 : 0;
   let end = start;
   while (end < doc.lines.length && sectionName(doc.lines[end]) === null) end++;
+  if (end < doc.lines.length) end = noteStart(doc, end);
   while (end > start && blank(doc.lines[end - 1])) end--;
   doc.lines.splice(end, 0, ...block);
 }
 /* Move a whole category (header and contents) in front of another. */
 function moveSection(doc, name, before) {
-  const from = headerAt(doc, name);
-  if (from < 0 || headerAt(doc, before) < 0 || name === before) return;
+  const header = headerAt(doc, name);
+  if (header < 0 || headerAt(doc, before) < 0 || name === before) return;
   const newline = doc.lines.length && blank(doc.lines[doc.lines.length - 1]);
-  let end = from + 1;
+  const from = noteStart(doc, header);
+  let end = header + 1;
   while (end < doc.lines.length && sectionName(doc.lines[end]) === null) end++;
+  if (end < doc.lines.length) end = noteStart(doc, end);
   const block = doc.lines.splice(from, end - from);
   while (block.length && blank(block[block.length - 1])) block.pop();
   block.push({ raw: '' }, { raw: '' });
-  doc.lines.splice(headerAt(doc, before), 0, ...block);
+  doc.lines.splice(noteStart(doc, headerAt(doc, before)), 0, ...block);
   while (doc.lines.length && blank(doc.lines[doc.lines.length - 1])) doc.lines.pop();
   if (newline) doc.lines.push({ raw: '' });
 }
@@ -223,7 +234,7 @@ function toXLSX(rows) {
     '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
     'xl/workbook.xml': '<workbook ' + main + ' xmlns:r="' + rel + '"><sheets><sheet name="Localization" sheetId="1" r:id="rId1"/></sheets></workbook>',
     'xl/_rels/workbook.xml.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + rel + '/styles" Target="styles.xml"/></Relationships>',
-    'xl/styles.xml': '<styleSheet ' + main + '><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf xfId="0"/><xf xfId="0" numFmtId="49" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf xfId="0" fontId="1" applyFont="1"/></cellXfs></styleSheet>',
+    'xl/styles.xml': '<styleSheet ' + main + '><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf xfId="0"/><xf xfId="0" numFmtId="49" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf xfId="0" fontId="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
     'xl/worksheets/sheet1.xml': '<worksheet ' + main + '><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + cols + '</cols><sheetData>' + data + '</sheetData></worksheet>'
   };
   return zip(Object.entries(files).map(([name, text]) => ({ name, data: new TextEncoder().encode(head + text) })));
@@ -308,6 +319,6 @@ function zip(entries) {
   return new Blob([...parts, ...central, end]);
 }
 
-const api = { parseLang, serialize, index, findKey, setValue, setComment, removeKey, renameKey, detectLayout, buildProject, checks, parseCSV, toCSV, unzip, zip, sections, addSection, renameSection, removeSectionHeader, moveBefore, moveToSection, moveSection, toXLSX, parseXLSX, toPO, parsePO };
+const api = { parseLang, serialize, index, findKey, setValue, setComment, removeKey, renameKey, detectLayout, buildProject, checks, parseCSV, toCSV, unzip, zip, sections, addSection, renameSection, removeSectionHeader, moveBefore, moveToSection, moveSection, sectionComment, setSectionComment, toXLSX, parseXLSX, toPO, parsePO };
 if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);

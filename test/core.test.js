@@ -49,3 +49,12 @@ test('excel, semicolon csv and po round trips', async () => {
   const po = C.parsePO(C.toPO([{ context: 'gui|a', source: 's', text: 'say "x"\\n\ny', comment: 'c' }], 'Português'));
   assert.deepStrictEqual(po, { language: 'Português', entries: [{ context: 'gui|a', text: 'say "x"\\n\ny' }] });
 });
+
+test('category notes travel with their category', () => {
+  const d = C.parseLang('# ---- A ----\na=1\n\n# ---- B ----\nb=2\n');
+  C.setSectionComment(d, 'B', 'about b');
+  assert.strictEqual(C.sectionComment(d, 'B'), 'about b');
+  C.moveToSection(d, ['a'], 'A'); assert.strictEqual(C.sectionComment(d, 'B'), 'about b');
+  C.moveSection(d, 'B', 'A');
+  assert.ok(C.serialize(d).startsWith('# about b\n# ---- B ----\nb=2\n'));
+});

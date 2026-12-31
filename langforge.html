@@ -4,111 +4,159 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LangForge</title>
-<style>:root{--bg:#1e1f22;--panel:#27292d;--raise:#32353a;--line:#3d4046;--text:#e8e9eb;--dim:#9a9ea7;--accent:#6ea8fe;--warn:#e8b04b;--bad:#ff8a65;--fs:15px}
-:root[data-theme=light]{--bg:#fff;--panel:#f3f4f6;--raise:#e7e9ee;--line:#d5d8de;--text:#1c1d20;--dim:#636872;--accent:#1f63cc;--warn:#8f6000;--bad:#c2410c}
-*{box-sizing:border-box}
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%234479e6%27/%3E%3Cpath d=%27M12 17a5 5 0 0 1 5-5h30a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H29L17 54V44a5 5 0 0 1-5-5z%27 fill=%27%23fff%27/%3E%3Cg fill=%27none%27 stroke=%27%234479e6%27 stroke-width=%274%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M27 19c-6 0-2 9-7 9 5 0 1 9 7 9M37 19c6 0 2 9 7 9-5 0-1 9-7 9%27/%3E%3C/g%3E%3C/svg%3E">
+<style id="projectFont"></style>
+<style>:root{--bg:#191a1f;--panel:#22242b;--raise:#2e313a;--line:#353844;--text:#ecedf1;--dim:#9a9eac;--accent:#6b9cff;--onaccent:#0d1425;--warn:#eab455;--bad:#ff8c6b;--good:#5ccf8e;--fs:15px;--pfont:inherit;color-scheme:dark}
+:root[data-theme=light]{--bg:#fff;--panel:#f4f5f8;--raise:#e8ebf2;--line:#dde0e8;--text:#1c1e26;--dim:#646979;--accent:#2f66dc;--onaccent:#fff;--warn:#8f6000;--bad:#c2410c;--good:#17804a;color-scheme:light}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 [hidden]{display:none!important}
 body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:var(--fs)/1.45 system-ui,"Segoe UI",sans-serif}
-button,select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 button{cursor:pointer;background:var(--panel)}button:hover:not(:disabled){border-color:var(--accent);background:var(--raise)}button:disabled{opacity:.35;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent);font-weight:600}button.primary:hover{background:var(--accent)!important;filter:brightness(1.08)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+kbd{font:12px ui-monospace,Consolas,monospace;color:var(--dim)}
 svg.i{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:none}
 
-#menubar{display:flex;gap:2px;padding:2px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
-#menubar button{border-color:transparent;background:none;padding:3px 12px}#menubar button:hover,#menubar button.open{background:var(--raise)}
-.popup{position:fixed;z-index:30;min-width:240px;max-height:80vh;overflow:auto;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px #0007}
-.popup button{display:flex;gap:18px;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;background:none;padding:6px 10px}
-.popup button:hover:not(:disabled),.popup button:focus{background:var(--raise)}
-.popup kbd{color:var(--dim);font:12px system-ui}
-.popup hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
-.popup .title{padding:5px 10px 2px;color:var(--dim);font-size:12px}
+#menubar{display:flex;gap:10px;align-items:center;padding:4px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+#logo{width:22px;height:22px}#menubar b{margin-right:8px;letter-spacing:.2px}
+#menus{display:flex;gap:2px}
+#menus button{border-color:transparent;background:none;padding:3px 12px}#menus button:hover,#menus button.open{background:var(--raise)}
+#projectName{margin-left:auto;color:var(--dim);font-size:13px}
+.popup{position:fixed;z-index:30;min-width:250px;max-height:82vh;overflow:auto;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0006}
+.popup button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:7px 10px}
+.popup button>span{flex:1}.popup i{width:19px}.popup svg.i{color:var(--dim)}
+.popup button:hover:not(:disabled),.popup button:focus{background:var(--raise)}.popup button:hover:not(:disabled) svg.i{color:var(--accent)}
+.popup hr{border:0;border-top:1px solid var(--line);margin:5px 8px}
+.popup .title{padding:6px 10px 3px;color:var(--dim);font-size:12px}
 
-#toolbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-.group{display:flex;gap:4px;align-items:center}
-.group.search{flex:1;min-width:260px}#search{flex:1;min-width:0}
-.icon{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:36px;height:34px;padding:0 8px;position:relative}
-.icon[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:0;z-index:25;white-space:nowrap;padding:4px 8px;background:var(--text);color:var(--bg);border-radius:5px;font:12px/1.4 system-ui;pointer-events:none}
-.badge{font-size:11px;background:var(--accent);color:var(--bg);border-radius:9px;padding:0 5px}
+#toolbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.group{display:flex;gap:2px;align-items:center}
+.group+.group:not(.search){padding-left:10px;border-left:1px solid var(--line)}
+.tool{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:5px 6px 3px;border-color:transparent;background:none;position:relative}
+.tool span{font-size:11px;color:var(--dim)}.tool svg.i{width:21px;height:21px}.tool:hover:not(:disabled) svg.i{color:var(--accent)}
+.badge{position:absolute;top:0;right:6px;font:700 10px/16px system-ui;min-width:16px;background:var(--accent);color:var(--onaccent)!important;border-radius:9px;padding:0 4px}
+.langs{gap:6px!important}.langs label{display:flex;flex-direction:column;gap:1px}.langs label span{font-size:11px;color:var(--dim);padding-left:4px}.langs select{min-width:118px;padding:3px 8px}
+#swap{align-self:flex-end;padding:3px 7px}
+.group.search{flex:1;min-width:270px;gap:6px;justify-content:flex-end}#search{flex:1;min-width:0;max-width:460px;border-radius:20px;padding-left:16px}
 
-main{flex:1;display:grid;grid-template-columns:var(--tree,320px) 5px 1fr 290px;grid-template-rows:minmax(0,1fr);min-height:0}
+main{flex:1;display:grid;grid-template-columns:var(--tree,300px) 4px minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr);min-height:0}
+main.start{grid-template-columns:1fr}main.start>:not(#grid){display:none}
+main.focusing{grid-template-columns:1fr}main.focusing>:not(#focus){display:none}
 #left{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
-#treeBar{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+#treeBar{display:flex;gap:4px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+#treeBar span{flex:1;font-weight:600;padding-left:6px}
+.mini{padding:3px 6px;border-color:transparent;background:none}.mini svg.i{width:17px;height:17px}
 #tree{flex:1;overflow:auto;padding:8px 10px 40px}
-#splitter{cursor:col-resize;background:var(--line);opacity:.5}#splitter:hover{background:var(--accent);opacity:1}
-.node{display:flex;gap:7px;align-items:center;min-height:34px;padding:3px 8px;border-radius:6px;cursor:pointer;user-select:none;color:var(--c,inherit)}
+#splitter{cursor:col-resize;background:var(--line)}#splitter:hover{background:var(--accent)}
+.node{display:flex;gap:7px;align-items:center;min-height:34px;padding:3px 8px;border-radius:8px;cursor:pointer;user-select:none;color:var(--c,inherit)}
 .node:hover{background:var(--raise)}.node.sel{background:var(--raise);box-shadow:inset 3px 0 var(--accent)}
-#tree:focus-within .node.sel,#tree:focus .node.sel{outline:2px solid var(--accent);outline-offset:-2px}
+#tree:focus .node.sel{outline:2px solid var(--accent);outline-offset:-2px}
 .node.section,.node.file{font-weight:700;font-size:1.12em;min-height:40px}
 .node.key{font-size:.95em}
-.node .twist{width:18px;flex:none;text-align:center;color:var(--dim);font-size:13px}
+.node .twist{width:18px;flex:none;text-align:center;color:var(--dim);font-size:11px}
 .node .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .node .total{color:var(--dim);font:400 12px system-ui}
-.node .miss{color:var(--bad);font:700 12px system-ui;background:color-mix(in srgb,var(--bad) 16%,transparent);border-radius:9px;padding:0 7px;min-width:24px;text-align:center}
+.node .miss{color:var(--bad);font:700 12px system-ui;background:color-mix(in srgb,var(--bad) 16%,transparent);border-radius:9px;padding:1px 7px;min-width:24px;text-align:center}
+.hasnote svg.i{width:14px;height:14px;color:var(--dim)}
 .kids{margin-left:16px;padding-left:7px;border-left:2px solid var(--line)}
 .kids.on{border-left-color:var(--accent)}
 
-#grid{overflow:auto}
-#side{overflow:auto;padding:12px;background:var(--panel);border-left:1px solid var(--line)}
-.row{display:grid;grid-template-columns:minmax(150px,1fr) 2fr 2fr;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);border-left:4px solid var(--c,transparent)}
-.one .row{grid-template-columns:minmax(150px,1fr) 3fr}
-.row.sel{background:var(--panel)}
-.row.head{position:sticky;top:0;background:var(--panel);font-weight:600;z-index:1}
-.key{font:12.5px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--c,var(--dim))}
-.ref{white-space:pre-wrap;overflow-wrap:anywhere}
-.row textarea{width:100%;resize:vertical;min-height:36px;field-sizing:content}
-.tag{display:inline-block;margin:2px 4px 0 0;padding:0 6px;border-radius:4px;border:1px solid var(--warn);color:var(--warn);font:11px/1.6 system-ui}
+#grid{overflow:auto;padding-bottom:40px}
+#side{overflow:auto;padding:14px;background:var(--panel);border-left:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(140px,1fr) 2fr 2fr 34px;gap:14px;padding:10px 14px;border-bottom:1px solid var(--line);border-left:4px solid var(--c,transparent)}
+.one .row{grid-template-columns:minmax(140px,1fr) 4fr 34px}
+.row.sel{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.row.head{position:sticky;top:0;background:var(--bg);font-size:13px;font-weight:600;color:var(--dim);z-index:2;padding-top:9px;padding-bottom:9px}
+.row.head.assets{grid-template-columns:minmax(140px,1fr) 2fr 2fr}
+.row:has(img),.row:has(> div > textarea[readonly]){grid-template-columns:minmax(140px,1fr) 2fr 2fr}
+.key{font:12.5px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--c,var(--dim))}
+.ref,.row textarea,#focus .source,#focus textarea,.preview,.sample{font-family:var(--pfont)}
+.ref{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:6px}
+.row textarea{width:100%;resize:vertical;min-height:38px;field-sizing:content}
+.banner{display:flex;gap:10px;margin:10px 14px;padding:10px 14px;border-radius:10px;background:var(--panel);white-space:pre-wrap;cursor:pointer}
+.empty{padding:30px;text-align:center}
+.review{align-self:start;padding:5px;border-radius:50%;color:var(--dim);opacity:.45}.review svg.i{width:16px;height:16px}
+.review.on{opacity:1;color:var(--good);border-color:var(--good)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.chips:empty{display:none}
+.chip{font:12px ui-monospace,Consolas,monospace;padding:1px 8px;border-radius:12px;color:var(--warn);border-color:var(--warn)}.chip.ok{color:var(--good);border-color:var(--good)}
+.tag{display:inline-block;margin:3px 4px 0 0;padding:0 7px;border-radius:10px;border:1px solid var(--warn);color:var(--warn);font:11px/1.7 system-ui}
 .tag.missing{border-color:var(--bad);color:var(--bad)}
 .note{color:var(--dim);font:italic 13px/1.45 system-ui}
-#side h3{font-size:12px;color:var(--dim);margin:18px 0 4px}#side textarea{width:100%;min-height:80px}
+#side h3{font-size:12px;color:var(--dim);margin:20px 0 6px}#side h3:first-child{margin-top:0}#side textarea{width:100%;min-height:80px}
 #side p{margin:6px 0}
+.suggest{display:flex;gap:10px;width:100%;text-align:left;margin:4px 0;align-items:flex-start}.suggest b{font-size:11px;color:var(--good);padding-top:3px}.suggest small{display:block;color:var(--dim)}
+progress{width:100%;height:4px;border:0;appearance:none;background:var(--panel)}progress::-webkit-progress-bar{background:var(--panel)}progress::-webkit-progress-value{background:var(--accent)}
 
-#focus{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:24px 16px}
-#focus .card{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+#focus{overflow:auto;padding:28px 16px}
+#focus .card{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 #focus .bar{display:flex;gap:8px;align-items:center;justify-content:space-between}
 #focus .big{font-size:1.45em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-#focus .source{padding:14px 16px;background:var(--panel);border-radius:10px}
-#focus textarea{width:100%;min-height:130px;font-size:1.45em;line-height:1.5;padding:12px 16px;border-radius:10px;field-sizing:content}
+#focus .source{padding:16px 18px;background:var(--panel);border-radius:14px}
+#focus textarea{width:100%;min-height:130px;font-size:1.45em;line-height:1.5;padding:14px 18px;border-radius:14px;field-sizing:content}
 #focus .label{color:var(--dim);font-size:12px;margin-bottom:-8px}
-#focus .others{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:.86em;color:var(--dim);border-top:1px solid var(--line);padding-top:12px}
+#focus .others{display:grid;grid-template-columns:max-content 1fr;gap:5px 16px;font-size:.86em;color:var(--dim);border-top:1px solid var(--line);padding-top:14px}
+.preview{white-space:pre-wrap;color:var(--dim)}
 
-#start{max-width:860px;margin:6vh auto;padding:16px;text-align:center}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:22px 0}
-.card-btn{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.card-btn svg.i{width:46px;height:46px;stroke-width:1.3;color:var(--accent)}
-.card-btn b{font-size:1.05em}.card-btn span{color:var(--dim);font-size:.85em;flex:1}
+#start{max-width:1000px;margin:4vh auto;padding:16px;text-align:center}
+#start .logo{width:64px;height:64px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:22px 0}
+.card-btn{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.card-btn:hover{border-color:var(--accent)}
+.card-btn svg.i{width:44px;height:44px;stroke-width:1.3;color:var(--accent)}
+.card-btn b{font-size:1.02em}.card-btn>span{color:var(--dim);font-size:.85em;flex:1}
 .card-btn .choices{display:flex;gap:6px}
+.recent{display:flex;flex-direction:column;gap:4px;width:100%}.recent button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px;font-size:.9em}
 
-summary{cursor:pointer;padding:10px 12px;font-weight:600}
-.row img{max-width:100%;max-height:220px;image-rendering:pixelated;background:#8884}
-footer{padding:4px 12px;background:var(--panel);border-top:1px solid var(--line);color:var(--dim);font-size:12px}
-dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:min(540px,94vw);max-height:86vh}
-dialog::backdrop{background:#0008}
-dialog table{width:100%;border-collapse:collapse}dialog td{padding:3px}dialog td input:not([type=color]),dialog td select{width:100%}
-dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-@media(max-width:1000px){main{grid-template-columns:var(--tree,260px) 5px 1fr}#side{display:none}}
-@media(max-width:700px){main{grid-template-columns:1fr}#left,#splitter{display:none}.row,.one .row{grid-template-columns:1fr}}
+summary{cursor:pointer;padding:10px 14px;font-weight:600}
+.addfile{margin:12px 14px}
+.row img{max-width:100%;max-height:220px;image-rendering:pixelated;background:#8884;border-radius:6px}
+footer{padding:4px 14px;background:var(--panel);border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:min(520px,94vw);max-height:88vh;box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#0009}
+dialog h3{margin:0 0 14px}
+dialog table{width:100%;border-collapse:collapse}dialog td{padding:4px}dialog td input:not([type=color]),dialog td select,dialog td textarea{width:100%}
+dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+dialog.wide{width:min(900px,96vw);height:min(640px,88vh)}
+dialog.wide[open]{display:flex;flex-direction:column}
+dialog.wide form{display:flex;flex-direction:column;min-height:0;flex:1}
+.prefs{display:grid;grid-template-columns:200px 1fr;gap:18px;flex:1;min-height:0}
+.prefs nav{display:flex;flex-direction:column;gap:2px;overflow:auto;border-right:1px solid var(--line);padding-right:12px}
+.prefs nav button{display:flex;gap:10px;align-items:center;text-align:left;border-color:transparent;background:none}
+.prefs nav button.on{background:var(--raise);color:var(--accent);font-weight:600}
+.prefs nav .title{font-size:12px;color:var(--dim);padding:10px 10px 4px}
+.prefs section{overflow:auto;padding-right:6px}.prefs h4{margin:4px 0 12px;font-size:1.15em}
+.sample{font-size:1.3em;padding:12px;background:var(--bg);border-radius:10px}
+.history{max-height:55vh;overflow:auto}.step{display:block;width:100%;text-align:left;margin:3px 0}.step.undone{opacity:.45}
+.matches{margin-top:12px;max-height:30vh;overflow:auto}.matches del{color:var(--bad)}.matches ins{color:var(--good);text-decoration:none}
+@media(max-width:1100px){main{grid-template-columns:var(--tree,260px) 4px minmax(0,1fr)}#side{display:none}}
+@media(max-width:700px){main{grid-template-columns:1fr}#left,#splitter{display:none}.row,.one .row{grid-template-columns:1fr}.prefs{grid-template-columns:1fr}}
+.entry{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px}
+.entry label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--dim)}.entry input{width:100%;color:var(--text);font-size:var(--fs)}.entry button{align-self:end;justify-self:start}
 </style>
 </head>
 <body>
-<nav id="menubar"></nav>
+<nav id="menubar"><img id="logo" alt=""><b>LangForge</b><div id="menus"></div><span id="projectName"></span></nav>
 <header id="toolbar">
   <div class="group" id="gFile"></div>
   <div class="group" id="gHistory"></div>
-  <div class="group langs"><select id="refLang" aria-label="Reference language" title="Reference: the language you read from"></select><span id="swapSlot"></span><select id="tgtLang" aria-label="Translation language" title="The language you are editing"></select></div>
+  <div class="group langs"><label><span>Reading</span><select id="refLang"></select></label><span id="swapSlot"></span><label><span>Translating</span><select id="tgtLang"></select></label></div>
   <div class="group" id="gAdd"></div>
-  <div class="group search"><input id="search" type="search" placeholder="Search keys and text  (Ctrl+F)"><select id="filter" title="Show only…"><option value="">All strings</option><option value="missing">Missing</option><option value="warn">With warnings</option><option value="changed">Unsaved</option></select></div>
+  <div class="group" id="gTools"></div>
+  <div class="group search"><input id="search" type="search" placeholder="Search  (Ctrl+F)"><select id="filter" title="Show only…"><option value="">All strings</option><option value="missing">Missing</option><option value="warn">With warnings</option><option value="unreviewed">Needs review</option><option value="reviewed">Reviewed</option><option value="changed">Unsaved</option></select></div>
 </header>
 <main>
-  <nav id="left"><div id="treeBar"></div><div id="tree" tabindex="0" role="tree" aria-label="Keys"></div></nav>
+  <nav id="left"><div id="treeBar"><span>Keys</span></div><div id="tree" tabindex="0" role="tree" aria-label="Keys"></div></nav>
   <div id="splitter"></div>
   <section id="grid"></section>
   <aside id="side"></aside>
+  <div id="focus" hidden></div>
 </main>
-<div id="focus" hidden></div>
 <footer id="status">Ready</footer>
 <input id="pick" type="file" multiple hidden>
 <input id="pickDir" type="file" webkitdirectory hidden>
 <dialog id="dlg"></dialog>
+<script>document.getElementById("logo").src = document.querySelector("link[rel=icon]").href;</script>
 <script>/* LangForge core: no DOM here, so it can be tested with Node. */
 (function (root) {
 'use strict';
@@ -270,7 +318,15 @@ function addSection(doc, name) {
   doc.lines.push({ raw: '# --------   ' + name + '   ---------' }, { raw: '' });
 }
 function renameSection(doc, from, to) { for (const l of doc.lines) if (sectionName(l) === from) l.raw = '# --------   ' + to + '   ---------'; }
-function removeSectionHeader(doc, name) { const i = headerAt(doc, name); if (i >= 0) doc.lines.splice(i, 1); }
+/* A category note is the comment lines directly above its header. */
+const noteStart = (doc, i) => { while (i > 0 && isComment(doc.lines[i - 1])) i--; return i; };
+function sectionComment(doc, name) { const i = headerAt(doc, name); return i < 0 ? '' : doc.lines.slice(noteStart(doc, i), i).map(l => l.raw.replace(/^\s*#\s?/, '')).join('\n'); }
+function setSectionComment(doc, name, text) {
+  const i = headerAt(doc, name); if (i < 0) return;
+  const start = noteStart(doc, i), add = text.trim() ? text.trim().split(/\r?\n/).map(t => ({ raw: '# ' + t })) : [];
+  doc.lines.splice(start, i - start, ...add);
+}
+function removeSectionHeader(doc, name) { const i = headerAt(doc, name); if (i >= 0) { const start = noteStart(doc, i); doc.lines.splice(start, i - start + 1); } }
 /* Cut the lines of these keys, each with its comment, keeping their order. */
 function takeKeys(doc, keys) {
   const taken = [], kept = []; let pending = [];
@@ -300,20 +356,23 @@ function moveToSection(doc, keys, name) {
   const start = name ? headerAt(doc, name) + 1 : 0;
   let end = start;
   while (end < doc.lines.length && sectionName(doc.lines[end]) === null) end++;
+  if (end < doc.lines.length) end = noteStart(doc, end);
   while (end > start && blank(doc.lines[end - 1])) end--;
   doc.lines.splice(end, 0, ...block);
 }
 /* Move a whole category (header and contents) in front of another. */
 function moveSection(doc, name, before) {
-  const from = headerAt(doc, name);
-  if (from < 0 || headerAt(doc, before) < 0 || name === before) return;
+  const header = headerAt(doc, name);
+  if (header < 0 || headerAt(doc, before) < 0 || name === before) return;
   const newline = doc.lines.length && blank(doc.lines[doc.lines.length - 1]);
-  let end = from + 1;
+  const from = noteStart(doc, header);
+  let end = header + 1;
   while (end < doc.lines.length && sectionName(doc.lines[end]) === null) end++;
+  if (end < doc.lines.length) end = noteStart(doc, end);
   const block = doc.lines.splice(from, end - from);
   while (block.length && blank(block[block.length - 1])) block.pop();
   block.push({ raw: '' }, { raw: '' });
-  doc.lines.splice(headerAt(doc, before), 0, ...block);
+  doc.lines.splice(noteStart(doc, headerAt(doc, before)), 0, ...block);
   while (doc.lines.length && blank(doc.lines[doc.lines.length - 1])) doc.lines.pop();
   if (newline) doc.lines.push({ raw: '' });
 }
@@ -334,7 +393,7 @@ function toXLSX(rows) {
     '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
     'xl/workbook.xml': '<workbook ' + main + ' xmlns:r="' + rel + '"><sheets><sheet name="Localization" sheetId="1" r:id="rId1"/></sheets></workbook>',
     'xl/_rels/workbook.xml.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + rel + '/styles" Target="styles.xml"/></Relationships>',
-    'xl/styles.xml': '<styleSheet ' + main + '><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf xfId="0"/><xf xfId="0" numFmtId="49" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf xfId="0" fontId="1" applyFont="1"/></cellXfs></styleSheet>',
+    'xl/styles.xml': '<styleSheet ' + main + '><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf xfId="0"/><xf xfId="0" numFmtId="49" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf xfId="0" fontId="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
     'xl/worksheets/sheet1.xml': '<worksheet ' + main + '><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + cols + '</cols><sheetData>' + data + '</sheetData></worksheet>'
   };
   return zip(Object.entries(files).map(([name, text]) => ({ name, data: new TextEncoder().encode(head + text) })));
@@ -419,7 +478,7 @@ function zip(entries) {
   return new Blob([...parts, ...central, end]);
 }
 
-const api = { parseLang, serialize, index, findKey, setValue, setComment, removeKey, renameKey, detectLayout, buildProject, checks, parseCSV, toCSV, unzip, zip, sections, addSection, renameSection, removeSectionHeader, moveBefore, moveToSection, moveSection, toXLSX, parseXLSX, toPO, parsePO };
+const api = { parseLang, serialize, index, findKey, setValue, setComment, removeKey, renameKey, detectLayout, buildProject, checks, parseCSV, toCSV, unzip, zip, sections, addSection, renameSection, removeSectionHeader, moveBefore, moveToSection, moveSection, sectionComment, setSectionComment, toXLSX, parseXLSX, toPO, parsePO };
 if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);
 </script>
@@ -431,6 +490,9 @@ let handles = new Map();           // path -> {handle, modified} for saving in p
 let undoStack = [], redoStack = [], dirty = new Set(), edited = new Set();
 let view, clip = null, nodes = new Map(), focusList = null, focusAt = 0;
 const freshView = () => ({ node: '', sel: null, limit: 200, open: new Set(), assets: false });
+const APP = 'LangForge', CONFIG = 'lang-project.json';
+const freshConfig = () => ({ colors: [], glossary: [], placeholders: [], headerKeys: null, font: null, notes: {}, status: {} });
+let lastEditor = null;
 view = freshView();
 const defaults = () => ({ colors: [], glossary: [], theme: 'dark', size: 15, csv: 'auto' });
 let settings = Object.assign(defaults(), store.get('settings', {}));
@@ -446,7 +508,15 @@ function el(tag, props = {}, ...kids) {
   e.append(...kids.filter(k => k !== null && k !== undefined));
   return e;
 }
+const LOGO = document.querySelector('link[rel=icon]').href;
 const ICONS = {
+  recent: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2', cut: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.5 7.5 20 18M8.5 16.5 20 6',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1', paste: 'M9 4h6v3H9zM9 5H6v16h12V5h-3', rename: 'M4 20l4-1L19 8l-3-3L5 16zM13 7l3 3', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
+  note: 'M4 4h16v12H9l-5 4zM8 9h8M8 12h5', palette: 'M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3c4 0 3-15-6-15zM7.5 11h.1M10 7.500h.1M15 7.500h.1',
+  move: 'M3 12h13m-4-5 5 5-5 5M21 4v16', check: 'm4 12 5 5L20 6', plus: 'M12 5v14M5 12h14', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',
+  braces: 'M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1', focus: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6',
+  settings: 'M4 7h10M18 7h2M14 4v6M4 17h4M12 17h8M8 14v6', keyboard: 'M3 6h18v12H3zM7 10h.1M11 10h.1M15 10h.1M7 14h10', book: 'M4 5a3 3 0 0 1 3-2h13v16H7a3 3 0 0 0-3 2zM4 21V5',
+  font: 'M5 20 12 4l7 16M8 14h8', image: 'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15.500 9h.1', reload: 'M20 12a8 8 0 1 1-2.3-5.700M20 3v5h-5',
   import: 'M12 3v11M7.5 9.5 12 14l4.5-4.5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   export: 'M12 14V3M7.5 7.5 12 3l4.5 4.5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   save: 'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v6h8V3M7 21v-7h10v7',
@@ -467,9 +537,6 @@ function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS(svg.namespaceURI, 'path');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'i'); path.setAttribute('d', ICONS[name]); svg.append(path);
   return svg;
-}
-function iconButton(id, name, tip, run) {
-  return el('button', { type: 'button', id, className: 'icon', 'data-tip': tip, 'aria-label': tip, onclick: run }, icon(name));
 }
 const say = m => $('status').textContent = m;
 const uid = (cat, key) => cat + '\u0000' + key;
@@ -497,7 +564,8 @@ function strings() {
   return out;
 }
 const HEADER = ['language', 'locale', 'translator'];
-const isHeader = key => HEADER.includes(key) || (settings.headerKeys || []).includes(key);
+const headerFields = () => P?.config.headerKeys || HEADER;
+const isHeader = key => HEADER.includes(key) || headerFields().includes(key);
 function problems(s) {
   const r = get(ref(), s.cat, s.key), t = get(tgt(), s.cat, s.key);
   if (isHeader(s.key)) return [];
@@ -507,43 +575,75 @@ function problems(s) {
   return out;
 }
 const isMissing = s => !isHeader(s.key) && !get(tgt(), s.cat, s.key)?.value;
-function colorFor(...names) { return settings.colors.find(c => c.match && names.includes(c.match))?.color; }
+/* App-wide colours and terms win over the project's. */
+function colorFor(...names) {
+  const map = new Map([...(P?.config.colors || []), ...settings.colors].map(c => [c.match, c.color]));
+  return map.get(names.find(n => map.has(n)));
+}
+function glossary() {
+  const map = new Map();
+  for (const g of [...(P?.config.glossary || []), ...settings.glossary]) if (g.term) {
+    const key = g.term.toLowerCase();
+    map.set(key, { ...map.get(key), ...Object.fromEntries(Object.entries(g).filter(([, v]) => v)) });
+  }
+  return [...map.values()];
+}
 function colorOf(s) {
   const parts = s.key.split('.');
   return colorFor(...parts.map((p, i) => parts.slice(0, parts.length - i).join('.')), s.section, s.cat);
 }
 
-/* ---------- history: one snapshot per changed file ---------- */
-function change(label, targets, fn, tag) {
-  const before = targets.map(([l, c]) => ({ l, c, text: file(l, c) ? C.serialize(file(l, c).doc) : null }));
-  fn();
-  const items = before.filter(b => file(b.l, b.c)).map(b => ({ ...b, after: C.serialize(file(b.l, b.c).doc), path: file(b.l, b.c).path })).filter(i => i.after !== i.text);
-  if (!items.length) return;
-  const last = undoStack[undoStack.length - 1];
-  if (tag && last?.tag === tag && items.length === 1) last.items[0].after = items[0].after;
-  else undoStack.push({ label, tag, items });
+/* ---------- history: every change to the project is a step ---------- */
+function push(step) {
+  undoStack.push(step);
   if (undoStack.length > 500) undoStack.shift();
   redoStack = [];
+}
+function change(label, targets, fn, tag, focus) {
+  const before = targets.map(([l, c]) => ({ l, c, text: P.langs[l]?.[c] ? C.serialize(file(l, c).doc) : null }));
+  fn();
+  const items = before.filter(b => P.langs[b.l]?.[b.c]).map(b => ({ ...b, after: C.serialize(file(b.l, b.c).doc), path: file(b.l, b.c).path })).filter(i => i.after !== i.text);
+  if (!items.length) return;
+  const last = undoStack[undoStack.length - 1];
+  if (tag && last?.tag === tag && items.length === 1 && !redoStack.length) last.items[0].after = items[0].after;
+  else push({ label, tag, items, focus });
   items.forEach(i => dirty.add(i.path));
   touched();
 }
+/* Same for the project settings (colours, glossary, notes, review marks...). */
+function changeConfig(label, fn) {
+  const before = JSON.stringify(P.config);
+  fn(P.config);
+  const after = JSON.stringify(P.config);
+  if (before === after) return;
+  push({ label, items: [{ config: true, text: before, after }] });
+  configTouched(); touched();
+}
+function configTouched() { dirty.add(CONFIG); store.set('project.' + P.name, P.config); applyFont(); }
 function restore(from, to, side) {
   const step = from.pop(); if (!step || !P) return;
   for (const i of step.items) {
-    if (i.asset) setAsset(i.asset, i[side]);
-    else if (i[side] === null) { delete P.langs[i.l][i.c]; dirty.delete(i.path); }
-    else { P.langs[i.l] ||= Object.create(null); P.langs[i.l][i.c] = { path: i.path, doc: C.parseLang(i[side]) }; dirty.add(i.path); }
+    if (i.config) { P.config = JSON.parse(i[side]); configTouched(); }
+    else if (i.asset) setAsset(i.asset, i[side]);
+    else if (i[side] === null) {
+      delete P.langs[i.l][i.c]; dirty.delete(i.path);
+      if (!Object.keys(P.langs[i.l]).length) delete P.langs[i.l];
+    } else { P.langs[i.l] ||= Object.create(null); P.langs[i.l][i.c] = { path: i.path, doc: C.parseLang(i[side]) }; dirty.add(i.path); }
   }
-  to.push(step); touched(); render(); say((side === 'text' ? 'Undid: ' : 'Redid: ') + step.label);
+  to.push(step); touched(); fillLanguages([ref(), tgt()]);
+  if (step.focus) view.sel = step.focus;
+  keepPlace(render);
+  if (step.focus) editorFor(step.focus.id)?.focus({ preventScroll: true });
+  say((side === 'text' ? 'Undid: ' : 'Redid: ') + step.label);
 }
 const undo = () => restore(undoStack, redoStack, 'text'), redo = () => restore(redoStack, undoStack, 'after');
 function touched() { cache = null; buttons(); scheduleRecovery(); }
 function buttons() {
-  $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length;
-  for (const id of ['save', 'export', 'add', 'addCat', 'addLang', 'swap', 'up', 'down', 'expand', 'collapse', 'addCat2']) $(id).disabled = !P;
+  for (const e of document.querySelectorAll('[data-needs]')) e.disabled = e.dataset.needs === 'undo' ? !undoStack.length : e.dataset.needs === 'redo' ? !redoStack.length : !P;
   $('save').querySelector('.badge')?.remove();
   if (dirty.size) $('save').append(el('span', { className: 'badge', textContent: dirty.size }));
-  document.title = (dirty.size ? '● ' : '') + 'LangForge';
+  $('projectName').textContent = P ? P.name + (dirty.size ? '  •  unsaved' : '') : '';
+  document.title = (dirty.size ? '● ' : '') + APP;
 }
 function ensureFile(lang, cat) {
   if (file(lang, cat)) return file(lang, cat);
@@ -559,10 +659,19 @@ function put(lang, cat, key, value) {
   const section = source && C.index(source).get(key)?.section;
   if (isNew && section && C.index(doc).get(key).section !== section) C.moveToSection(doc, [key], section);
 }
-function write(cat, key, lang, value, tag) { change('edit ' + key, [[lang, cat]], () => put(lang, cat, key, value), tag); }
+function write(s, lang, value, tag) { change('edit ' + s.key, [[lang, s.cat]], () => put(lang, s.cat, s.key, value), tag, s); }
 const allFiles = () => Object.entries(P.langs).flatMap(([l, cats]) => Object.keys(cats).map(c => [l, c]));
 const filesOfCat = cat => Object.keys(P.langs).filter(l => P.langs[l][cat]).map(l => [l, cat]);
 const filesWith = (cat, key) => Object.keys(P.langs).filter(l => get(l, cat, key)).map(l => [l, cat]);
+
+/* ---------- review marks: valid only while the text stays the same ---------- */
+const statusKey = s => JSON.stringify([tgt(), s.cat, s.key]);
+const isReviewed = s => { const v = get(tgt(), s.cat, s.key)?.value; return !!v && P.config.status[statusKey(s)] === v; };
+function setReviewed(s, on) {
+  const v = get(tgt(), s.cat, s.key)?.value;
+  if (on && !v) return say('Translate it before marking it reviewed.');
+  changeConfig((on ? 'review ' : 'unreview ') + s.key, c => { if (on) c.status[statusKey(s)] = v; else delete c.status[statusKey(s)]; });
+}
 
 /* ---------- opening ---------- */
 const decode = bytes => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
@@ -584,12 +693,13 @@ function holdsPacks(files) {
   return list.some((a, i) => list.some((b, j) => i < j && [...a].some(n => b.has(n))));
 }
 /* way: auto | files | langs (folder, one file per language) | pack (one language) | multi (folder per language) */
-async function ingest(sources, way = 'auto') {   // [{path, data, handle?, modified?}]
+async function ingest(sources, way = 'auto', opts = {}) {   // [{path, data, handle?, modified?}]
   const items = [], bad = [], zips = [];
   const picked = sources.filter(s => /\.zip$/i.test(s.path) && !s.path.includes('/')).length;
   const folders = new Set(sources.map(s => s.path.split('/').slice(0, 2).join('/')));
   for (const s of sources) {
     try {
+      if (s.path.split('/').pop() === CONFIG) { opts.config = JSON.parse(decode(s.data)); continue; }
       const parts = s.path.split('/'), isZip = /\.zip$/i.test(s.path) && parts.length <= 2;
       if (isZip) {                             // a zipped language pack, picked or inside the chosen folder
         let entries = (await C.unzip(s.data.buffer)).map(z => ({ path: z.name, data: z.data }));
@@ -607,7 +717,7 @@ async function ingest(sources, way = 'auto') {   // [{path, data, handle?, modif
         }
         entries.forEach((z, i) => Object.assign(z, { zip, inner: inner[i] }));
         zips.push(zip); items.push(...entries);
-      } else if (/langforge\.json$/i.test(s.path)) { Object.assign(settings, JSON.parse(decode(s.data))); saveSettings(); }
+      }
       else if (TABLES.test(s.path) && !s.path.includes('/') && way === 'auto') { await importTable(s); if (sources.length === 1) return; }
       else items.push(s);
     } catch (e) { bad.push(s.path + ' (' + e.message + ')'); }
@@ -616,12 +726,17 @@ async function ingest(sources, way = 'auto') {   // [{path, data, handle?, modif
   else if (way !== 'auto' && way !== 'multi' && holdsPacks(items)) way = 'multi';
   let langFiles = [], extras = [];
   for (const s of items) {
+    if (s.path.split('/').pop() === CONFIG) { try { opts.config = JSON.parse(decode(s.data)); } catch { bad.push(s.path + ' (not valid JSON)'); } continue; }
     if (!/\.lang$/i.test(s.path)) { extras.push(s); continue; }
     try { langFiles.push({ path: s.path, text: decode(s.data), handle: s.handle, modified: s.modified, zip: s.zip, inner: s.inner }); }
     catch { bad.push(s.path + ' (not UTF-8)'); extras.push(s); }
   }
   if (bad.length) alert('These were skipped and left untouched:\n' + bad.join('\n'));
-  if (!langFiles.length) { if (items.length) alert('No .lang files found there.'); return; }
+  if (!langFiles.length) {
+    if (opts.config && P) { changeConfig('import project settings', c => Object.assign(c, freshConfig(), opts.config)); keepPlace(render); return true; }
+    if (items.length) alert('No .lang files found there.');
+    return;
+  }
   if (dirty.size && !confirm('Discard unsaved changes and open these files?')) return;
 
   let mode, depth = 0, prefix = '';
@@ -654,27 +769,32 @@ async function ingest(sources, way = 'auto') {   // [{path, data, handle?, modif
     const f = [...langFiles, ...extras].find(x => x.zip === zip);
     zip.root = f.path.slice(0, f.path.length - f.inner.length);
   }
-  load(C.buildProject(langFiles, mode, depth), { zips, prefix, extras: extras.map(x => ({ name: x.path, data: x.data, handle: x.handle, modified: x.modified })) });
+  const first = langFiles[0].path.split('/');
+  const name = opts.name || zips[0]?.name.replace(/\.zip$/i, '') || (first.length > 1 ? first[0] : first[0].replace(/\.lang$/i, ''));
+  load(C.buildProject(langFiles, mode, depth), { name, config: opts.config, dir: opts.dir || null, dirPrefix: opts.dir ? prefix + opts.dir.name + '/' : '', zips, prefix, extras: extras.map(x => ({ name: x.path, data: x.data, handle: x.handle, modified: x.modified })) });
   handles = new Map(langFiles.filter(f => f.handle).map(f => [f.path, { handle: f.handle, modified: f.modified }]));
   say(`Opened ${langFiles.length} .lang file(s), ${Object.keys(P.langs).length} language(s). Nothing is written until you save.`);
+  return true;
 }
 function fillLanguages(keep = []) {
   const names = Object.keys(P.langs).sort();
   const first = names.find(n => /^(english|en([_-].*)?)$/i.test(n)) || names[0];
   const wanted = [names.includes(keep[0]) ? keep[0] : first];
   wanted.push(names.includes(keep[1]) ? keep[1] : names.find(n => n !== wanted[0]) || wanted[0]);
+  $('tgtLang').dataset.was = wanted[1];
   [$('refLang'), $('tgtLang')].forEach((s, i) => { s.replaceChildren(...names.map(n => el('option', { value: n, textContent: n }))); s.value = wanted[i]; });
 }
 function load(project, extra = {}) {
-  P = Object.assign({ prefix: '', extras: [], zips: [] }, project, extra);
+  P = Object.assign({ prefix: '', extras: [], zips: [], dir: null, dirPrefix: '', name: 'Project' }, project, extra);
+  P.config = Object.assign(freshConfig(), P.config || store.get('project.' + P.name, {}));
   cache = null; undoStack = []; redoStack = []; dirty = new Set(); edited = new Set(); clip = null; handles = new Map();
-  view = freshView(); closeFocus(); $('search').value = ''; $('filter').value = '';
-  fillLanguages(); buttons(); render();
+  view = freshView(); focusList = null; $('search').value = ''; $('filter').value = '';
+  fillLanguages(); applyFont(); buttons(); render();
 }
 function closeProject() {
   if (dirty.size && !confirm('Close without saving?')) return;
   P = null; cache = null; dirty = new Set(); undoStack = []; redoStack = []; view = freshView(); handles = new Map();
-  $('refLang').replaceChildren(); $('tgtLang').replaceChildren(); closeFocus(); db('readwrite', s => s.delete('recovery')).catch(() => {});
+  $('refLang').replaceChildren(); $('tgtLang').replaceChildren(); focusList = null; applyFont(); db('readwrite', s => s.delete('recovery')).catch(() => {});
   buttons(); render(); say('Ready');
 }
 async function reload() {
@@ -698,19 +818,49 @@ async function walk(dir, prefix, out) {
     else out.push(await fromFile(await h.getFile(), prefix + h.name, h));
   }
 }
+/* Recently opened folders and files (Chrome and Edge can remember them). */
+const recents = () => db('readonly', s => s.get('recent')).then(r => r || []).catch(() => []);
+async function remember(entry) {
+  const list = await recents(), same = async o => o.way === entry.way && o.handles.length === entry.handles.length && await o.handles[0].isSameEntry(entry.handles[0]);
+  const keep = [];
+  for (const o of list) if (!await same(o)) keep.push(o);
+  await db('readwrite', s => s.put([entry, ...keep].slice(0, 8), 'recent')).catch(() => {});
+  recentList = await recents(); if (!P) render();
+}
+let recentList = [];
+async function openRecent(entry) {
+  try {
+    for (const h of entry.handles) if (await h.requestPermission({ mode: 'readwrite' }) !== 'granted') return say('Permission was not given.');
+    await openHandles(entry.handles, entry.way);
+  } catch (e) {
+    if (e.name !== 'NotFoundError') return alert(e.message);
+    alert(entry.name + ' was moved or deleted.');
+    await db('readwrite', s => s.put(recentList.filter(r => r !== entry), 'recent')); recentList = await recents(); render();
+  }
+}
+async function openHandles(list, way) {
+  if (list[0].kind === 'directory') {
+    const dir = list[0], out = [];
+    await walk(dir, dir.name + '/', out);
+    if (await ingest(out, way, { dir, name: dir.name })) await remember({ name: dir.name, way, handles: list, when: Date.now() });
+  } else {
+    const out = await Promise.all(list.map(async h => fromFile(await h.getFile(), h.name, h)));
+    const name = list[0].name.replace(/\.(zip|lang)$/i, '') + (list.length > 1 ? ` +${list.length - 1}` : '');
+    if (await ingest(out, way) && way !== 'auto') await remember({ name, way, handles: list, when: Date.now() });
+  }
+}
 let pendingWay = 'auto';
 async function pickFiles(way, accept = '') {
   if (!window.showOpenFilePicker) { pendingWay = way; $('pick').accept = accept; return $('pick').click(); }
   try {
     const opts = { multiple: true };
     if (accept) opts.types = [{ description: accept, accept: { 'application/octet-stream': accept.split(',') } }];
-    const hs = await showOpenFilePicker(opts);
-    await ingest(await Promise.all(hs.map(async h => fromFile(await h.getFile(), h.name, h))), way);
+    await openHandles(await showOpenFilePicker(opts), way);
   } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
 }
 async function pickFolder(way) {
   if (!window.showDirectoryPicker) { pendingWay = way; return $('pickDir').click(); }
-  try { const d = await showDirectoryPicker(), out = []; await walk(d, d.name + '/', out); await ingest(out, way); } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+  try { await openHandles([await showDirectoryPicker()], way); } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
 }
 for (const id of ['pick', 'pickDir']) $(id).onchange = async e => {
   const list = [...e.target.files];
@@ -723,15 +873,19 @@ document.ondrop = async e => { e.preventDefault(); if (e.dataTransfer.files.leng
 const WAYS = [
   { icon: 'file', title: 'One .lang file', text: 'Edit a single language file.', run: [['Choose file', () => pickFiles('files', '.lang')]] },
   { icon: 'folder', title: 'Folder of .lang files', text: 'Each file is a language: English.lang, French.lang…', run: [['Choose folder', () => pickFolder('langs')]] },
-  { icon: 'pack', title: 'One language pack', text: 'A folder or zip split into gui.lang, item.lang, images…', run: [['Folder', () => pickFolder('pack')], ['Zip', () => pickFiles('pack', '.zip')]] },
-  { icon: 'folders', title: 'Several language packs', text: 'A folder containing English, Portuguese, Russian folders…', run: [['Choose folder', () => pickFolder('multi')]] }
+  { icon: 'pack', title: 'One language pack', text: 'A folder or zip with several .lang files and images.', run: [['Folder', () => pickFolder('pack')], ['Zip', () => pickFiles('pack', '.zip')]] },
+  { icon: 'folders', title: 'Several language packs', text: 'A folder holding English, Portuguese, Russian…', run: [['Choose folder', () => pickFolder('multi')]] }
 ];
 const TABLE_IMPORT = () => pickFiles('auto', '.csv,.tsv,.xlsx,.json,.po');
-const importItems = () => [...WAYS.flatMap(w => w.run.map(([label, run]) => ({ label: w.title + (w.run.length > 1 ? ` (${label.toLowerCase()})` : '') + '…', run }))), '-', { label: 'Table: Excel, CSV, TSV, JSON, PO…', run: TABLE_IMPORT }];
+const importItems = () => [...WAYS.flatMap(w => w.run.map(([label, run]) => ({ icon: w.icon, label: w.title + (w.run.length > 1 ? ` (${label.toLowerCase()})` : '') + '…', run }))), '-', { icon: 'table', label: 'Table: Excel, CSV, TSV, JSON, PO…', run: TABLE_IMPORT }];
+const recentItems = () => recentList.length ? recentList.map(r => ({ icon: r.handles[0].kind === 'directory' ? 'folder' : 'file', label: r.name, run: () => openRecent(r) })) : [{ label: window.showDirectoryPicker ? 'Nothing opened yet' : 'Needs Chrome or Edge', disabled: true }];
 function startScreen() {
-  return el('div', { id: 'start' }, el('h2', { textContent: 'What do you want to translate?' }),
-    el('div', { className: 'cards' }, ...WAYS.map(w => el('div', { className: 'card-btn' }, icon(w.icon), el('b', { textContent: w.title }), el('span', { textContent: w.text }),
-      el('div', { className: 'choices' }, ...w.run.map(([label, run]) => el('button', { textContent: label, onclick: run, 'aria-label': w.title + ': ' + label })))))),
+  const card = (icn, title, text, ...rest) => el('div', { className: 'card-btn' }, icon(icn), el('b', { textContent: title }), el('span', { textContent: text }), ...rest);
+  return el('div', { id: 'start' }, el('img', { src: LOGO, alt: '', className: 'logo' }), el('h2', { textContent: 'What do you want to translate?' }),
+    el('div', { className: 'cards' }, ...WAYS.map(w => card(w.icon, w.title, w.text,
+      el('div', { className: 'choices' }, ...w.run.map(([label, run]) => el('button', { textContent: label, onclick: run, 'aria-label': w.title + ': ' + label }))))),
+      card('recent', 'Open recent', recentList.length ? '' : window.showDirectoryPicker ? 'What you open shows up here.' : 'Remembering needs Chrome or Edge.',
+        el('div', { className: 'recent' }, ...recentList.slice(0, 4).map(r => el('button', { textContent: r.name, title: new Date(r.when).toLocaleString(), onclick: () => openRecent(r) }))))),
     el('button', { onclick: TABLE_IMPORT }, icon('table'), ' Import a table (Excel, CSV, TSV, JSON, PO)'),
     el('p', { className: 'note', textContent: 'You can also drop files here. Everything stays on this computer.' }));
 }
@@ -740,25 +894,36 @@ function startScreen() {
 function download(name, blob) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 const bytes = f => new TextEncoder().encode(C.serialize(f.doc));
 const projectFiles = () => allFiles().map(([l, c]) => file(l, c));
+const configBytes = () => new TextEncoder().encode(JSON.stringify(P.config, null, 2));
+const hasConfig = () => JSON.stringify(P.config) !== JSON.stringify(freshConfig());
 function exportZip() {
   const strip = P.prefix && Object.keys(P.langs).length === 1 ? P.prefix.length : 0;
-  download('localization.zip', C.zip([...projectFiles().map(f => ({ name: f.path, data: bytes(f) })), ...P.extras].map(e => ({ name: e.name.slice(e.name.startsWith(P.prefix) ? strip : 0), data: e.data }))));
+  const entries = [...projectFiles().map(f => ({ name: f.path, data: bytes(f) })), ...P.extras].map(e => ({ name: e.name.slice(e.name.startsWith(P.prefix) ? strip : 0), data: e.data }));
+  if (hasConfig()) entries.push({ name: CONFIG, data: configBytes() });
+  download(P.name + '.zip', C.zip(entries));
 }
 async function writeTo(h, data, name) {
-  if ((await h.handle.getFile()).lastModified !== h.modified && !confirm(name + ' changed on disk since you opened it. Overwrite?')) return false;
+  if (h.modified && (await h.handle.getFile()).lastModified !== h.modified && !confirm(name + ' changed on disk since you opened it. Overwrite?')) return false;
   const w = await h.handle.createWritable(); await w.write(data); await w.close();
   h.modified = (await h.handle.getFile()).lastModified;
   return true;
 }
+/* A file that does not exist yet (new language, image...) is created inside the opened folder. */
+async function createIn(path) {
+  const parts = path.slice(P.dirPrefix.length).split('/');
+  let dir = P.dir;
+  for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
+  return { handle: await dir.getFileHandle(parts[parts.length - 1], { create: true }), modified: 0 };
+}
 async function save() {
   if (!P) return;
-  document.activeElement?.blur();
   const all = [...projectFiles().map(f => ({ path: f.path, data: bytes(f), handle: handles.get(f.path) })),
-    ...P.extras.map(x => ({ path: x.name, data: x.data, handle: x.handle && x }))];
-  const changed = all.filter(f => dirty.has(f.path));
-  if (!changed.length) return say('Nothing to save.');
+    ...P.extras.map(x => ({ path: x.name, data: x.data, handle: x.handle && x, asset: x }))];
+  const changed = all.filter(f => dirty.has(f.path)), config = dirty.has(CONFIG);
+  if (!changed.length && !config) return say('Nothing to save.');
   const done = [], saved = list => list.forEach(f => dirty.delete(f.path));
   try {
+    if (P.dir && await P.dir.requestPermission?.({ mode: 'readwrite' }) === 'denied') throw new Error('permission to write was not given');
     for (const zip of P.zips) {
       const mine = changed.filter(f => f.path.startsWith(zip.root));
       if (!mine.length) continue;
@@ -768,11 +933,23 @@ async function save() {
       saved(mine);
     }
     const loose = changed.filter(f => dirty.has(f.path) && !P.zips.some(z => f.path.startsWith(z.root)));
-    if (loose.length && loose.every(f => f.handle)) {
-      for (const f of loose) if (await writeTo(f.handle, f.data, f.path)) saved([f]);
-      done.push('saved in place');
+    const inFolder = f => P.dir && f.path.startsWith(P.dirPrefix);
+    if (loose.length && loose.every(f => f.handle || inFolder(f))) {
+      for (const f of loose) {
+        const h = f.handle || await createIn(f.path);
+        if (!await writeTo(h, f.data, f.path)) continue;
+        if (f.asset) Object.assign(f.asset, { handle: h.handle, modified: h.modified }); else handles.set(f.path, h);
+        saved([f]);
+      }
+      done.push('saved your files');
     } else if (loose.length === 1) { download(loose[0].path.split('/').pop(), new Blob([loose[0].data])); saved(loose); done.push('downloaded the edited file'); }
     else if (loose.length) { exportZip(); saved(loose); done.push('downloaded a zip with the whole project'); }
+    if (config) {
+      store.set('project.' + P.name, P.config);
+      if (P.dir) { await writeTo(await createIn(P.dirPrefix + CONFIG), configBytes(), CONFIG); done.push('saved project settings'); }
+      else done.push('kept project settings in this browser (Export can save them as a file)');
+      dirty.delete(CONFIG);
+    }
     if (done.length) say(done.join(', ').replace(/^./, c => c.toUpperCase()) + '.');
     if (!dirty.size) edited.clear();
   } catch (e) { alert('Save failed, your edits are still here: ' + e.message); }
@@ -805,7 +982,7 @@ function exportTable(kind) {
   }
 }
 const exportItems = () => [
-  { label: '.lang files (zip)', run: exportZip }, '-',
+  { label: '.lang files (zip)', run: exportZip }, { label: 'Project settings file', run: () => download(CONFIG, new Blob([configBytes()])) }, '-',
   { label: 'Excel (.xlsx)', run: () => exportTable('xlsx') },
   { label: 'CSV', run: () => exportTable('csv') },
   { label: 'TSV', run: () => exportTable('tsv') },
@@ -820,7 +997,11 @@ async function importTable(s) {
   const kind = extOf(s.path);
   let rows;
   if (kind === 'xlsx') rows = await C.parseXLSX(s.data.buffer);
-  else if (kind === 'csv' || kind === 'tsv') rows = C.parseCSV(decode(s.data));
+  else if (kind === 'csv' || kind === 'tsv') {
+    let text;
+    try { text = decode(s.data); } catch { text = new TextDecoder('windows-1252').decode(s.data); }   // old Excel
+    rows = C.parseCSV(text);
+  }
   else if (kind === 'po') {
     const po = C.parsePO(decode(s.data).replace(/^\uFEFF/, '')), lang = po.language || (P ? tgt() : s.path.replace(/\.po$/i, ''));
     rows = [['file', 'key', lang], ...po.entries.map(e => { const at = e.context.lastIndexOf('|'); return [e.context.slice(0, Math.max(at, 0)), e.context.slice(at + 1), e.text]; })];
@@ -839,8 +1020,8 @@ async function importTable(s) {
 }
 function importRows(table, label) {
   const [head, ...rows] = table;
-  const low = (head || []).map(h => h.trim().toLowerCase()), k = low.findIndex(h => h === 'key' || h === 'keys'), fc = low.indexOf('file'), cc = low.indexOf('comment');
-  if (k < 0) throw new Error('the table needs a "key" column');
+  if (!head || head.length < 2) throw new Error('the table needs a key column and at least one language');
+  const low = head.map(h => h.trim().toLowerCase()), k = Math.max(0, low.findIndex(h => /^(key|keys|id)$/.test(h))), fc = low.indexOf('file'), cc = low.indexOf('comment');
   /* "pt" matches the language whose header says locale=pt */
   const match = n => P && !P.langs[n] && Object.keys(P.langs).find(l => Object.keys(P.langs[l]).some(c => get(l, c, 'locale')?.value === n)) || n;
   const cols = head.map((n, i) => [match(n.trim()), i]).filter(([n, i]) => n && ![k, fc, cc].includes(i));
@@ -851,7 +1032,7 @@ function importRows(table, label) {
     if (cats.some(c => /\.\.|^[\\/]|^__proto__$/.test(c))) throw new Error('unsafe file name');
     const split = cats.some(Boolean);
     const project = C.buildProject(split ? cols.flatMap(([n]) => cats.filter(Boolean).map(c => ({ path: `${n}/${c}.lang`, text: '' }))) : cols.map(([n]) => ({ path: n + '.lang', text: '' })), split ? 'folders' : 'files', 0);
-    load(project);
+    load(project, { name: label.replace(/\.[^.]+$/, '') });
   }
   cols.forEach(([n]) => P.langs[n] ||= Object.create(null));
   cache = null;
@@ -868,7 +1049,7 @@ function importRows(table, label) {
       C.setValue(doc, key, value); if (isNew && note) C.setComment(doc, key, note);
     }
   });
-  fillLanguages([ref(), tgt()]); render(); say(`Imported ${jobs.length} values` + (skipped ? `, skipped ${skipped} rows` : '') + '. Undo reverts it.');
+  fillLanguages([ref(), tgt()]); keepPlace(render); say(`Imported ${jobs.length} values` + (skipped ? `, skipped ${skipped} rows` : '') + '. Undo reverts it.');
 }
 
 /* ---------- tree: file > category (# ----) > key parts ---------- */
@@ -921,6 +1102,7 @@ function renderTree() {
     row.onclick = () => { if (n.kids.size) view.open.add(n.id); selectNode(n.id); $('tree').focus({ preventScroll: true }); };
     row.ondblclick = () => { if (n.type === 'key') openFocus(); else if (n.type !== 'root') { view.open.has(n.id) && view.open.delete(n.id); renderTree(); } };
     row.oncontextmenu = e => { e.preventDefault(); selectNode(n.id); popup(e.clientX, e.clientY, nodeMenu(n)); };
+    if (noteOf(n)) row.append(el('span', { className: 'hasnote', title: noteOf(n) }, icon('note')));
     counts(row, n);
     const out = [row];
     if (open && n.kids.size) {
@@ -973,7 +1155,9 @@ $('tree').onkeydown = e => {
   const n = nodes.get(view.node);
   if (!P || !n) return;
   const ctrl = e.ctrlKey || e.metaKey;
-  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const d = e.key === 'ArrowUp' ? -1 : 1; ctrl ? moveNode(d) : treeStep(d); }
+  if (e.altKey) return;
+  if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); jumpCategory(e.key === 'ArrowUp' ? -1 : 1); }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const d = e.key === 'ArrowUp' ? -1 : 1; ctrl ? moveNode(d) : treeStep(d); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); if (n.kids.size && !view.open.has(n.id) && n.type !== 'root') { view.open.add(n.id); renderTree(); } else if (n.kids.size) treeStep(1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); if (view.open.has(n.id)) { view.open.delete(n.id); renderTree(); } else if (n.parent) selectNode(n.parent.id); }
   else if (e.key === 'Enter') { e.preventDefault(); $('grid').querySelector(view.sel ? '.row.sel textarea' : 'textarea')?.focus(); }
@@ -981,6 +1165,23 @@ $('tree').onkeydown = e => {
   else if (e.key === 'F2') { e.preventDefault(); renameNode(n); }
   else if (ctrl && 'xcv'.includes(e.key.toLowerCase())) { e.preventDefault(); ({ x: () => copyNode(n, true), c: () => copyNode(n), v: () => pasteInto(n) })[e.key.toLowerCase()](); }
 };
+/* Shift+Up / Shift+Down: previous or next category (or file). */
+function jumpCategory(d) {
+  if (!P) return;
+  const rows = [...$('tree').querySelectorAll('[data-id]')], at = rows.findIndex(r => r.dataset.id === view.node);
+  for (let i = at + d; i >= 0 && i < rows.length; i += d) if (rows[i].matches('.section,.file')) return selectNode(rows[i].dataset.id);
+}
+const noteOf = n => !n ? '' : n.type === 'file' ? P.config.notes[n.cat] || '' : n.type === 'section' ? filesOfCat(n.cat).map(([l, c]) => C.sectionComment(file(l, c).doc, n.name)).find(Boolean) || '' : '';
+function setNote(n, text) {
+  if (n.type === 'file') changeConfig('note on ' + n.name, c => { if (text.trim()) c.notes[n.cat] = text.trim(); else delete c.notes[n.cat]; });
+  else { const l = P.langs[ref()][n.cat] ? ref() : filesOfCat(n.cat)[0][0]; change('note on ' + n.name, [[l, n.cat]], () => C.setSectionComment(file(l, n.cat).doc, n.name, text)); }
+}
+async function editNote(n) {
+  if (!n || !['section', 'file'].includes(n.type)) return say('Notes go on categories and files.');
+  const input = el('textarea', { value: noteOf(n), rows: 4, cols: 46, placeholder: 'What should translators know about this group?' });
+  if (!await dialog('Note for ' + n.name, input, 'Save')) return;
+  setNote(n, input.value); keepPlace(render);
+}
 function expandAll(open) { if (!P) return; view.open = new Set(open ? [...nodes.values()].filter(n => n.kids.size).map(n => n.id) : []); renderTree(); }
 
 /* ---------- editing keys and categories ---------- */
@@ -1088,45 +1289,60 @@ function pasteInto(n) {
   if (clip.cut) clip = null;
 }
 async function moveToCategory(n) {
-  const section = el('select'); fillSections(section, n.cat, n.section);
-  if (!await dialog('Move to category', section, 'Move')) return;
-  transfer(n.items.map(s => s.key), n.cat, n.cat, section.value, true, 'move ' + n.name);
+  const cat = catSelect(n.cat), section = el('select'); fillSections(section, n.cat, n.section);
+  cat.onchange = () => fillSections(section, cat.value);
+  if (!await dialog('Move to…', el('table', {}, cat.hidden ? null : field('File', cat), field('Category', section)), 'Move')) return;
+  transfer(n.items.map(s => s.key), n.cat, cat.value, section.value, true, 'move ' + n.name);
 }
 async function colorNode(n) {
   const match = n.key || n.prefix || n.name, color = el('input', { type: 'color', value: colorFor(match) || '#e06c75' }), off = el('input', { type: 'checkbox' });
   if (!await dialog('Color for ' + match, el('div', {}, color, ' ', el('label', {}, off, ' no color')), 'Apply')) return;
-  settings.colors = settings.colors.filter(c => c.match !== match);
-  if (!off.checked) settings.colors.push({ match, color: color.value });
-  saveSettings(); render();
+  changeConfig('color of ' + match, c => { c.colors = c.colors.filter(x => x.match !== match); if (!off.checked) c.colors.push({ match, color: color.value }); });
+  if (settings.colors.some(c => c.match === match)) say('An app-wide color for "' + match + '" takes priority.');
+  keepPlace(render);
 }
 function nodeMenu(n) {
-  const editable = n && !['root', 'file'].includes(n.type);
+  const editable = !!n && !['root', 'file'].includes(n.type);
   return [
-    { label: 'Move up', key: 'Ctrl+↑', run: () => moveNode(-1), disabled: !editable },
-    { label: 'Move down', key: 'Ctrl+↓', run: () => moveNode(1), disabled: !editable },
-    { label: 'Move to category…', run: () => moveToCategory(n), disabled: !editable || n.type === 'section' }, '-',
-    { label: 'Cut', key: 'Ctrl+X', run: () => copyNode(n, true), disabled: !editable },
-    { label: 'Copy', key: 'Ctrl+C', run: () => copyNode(n), disabled: !editable },
-    { label: 'Paste here', key: 'Ctrl+V', run: () => pasteInto(n), disabled: !clip }, '-',
-    { label: 'Rename…', key: 'F2', run: () => renameNode(n), disabled: !editable },
-    { label: 'Color…', run: () => colorNode(n), disabled: !n || n.type === 'root' },
-    { label: 'Delete', key: 'Del', run: () => deleteNode(n), disabled: !editable }
+    { icon: 'cut', label: 'Cut', key: 'Ctrl+X', run: () => copyNode(n, true), disabled: !editable },
+    { icon: 'copy', label: 'Copy', key: 'Ctrl+C', run: () => copyNode(n), disabled: !editable },
+    { icon: 'paste', label: 'Paste here', key: 'Ctrl+V', run: () => pasteInto(n), disabled: !clip }, '-',
+    { icon: 'rename', label: 'Rename…', key: 'F2', run: () => renameNode(n), disabled: !editable },
+    { icon: 'up', label: 'Move up', key: 'Ctrl+↑', run: () => moveNode(-1), disabled: !editable },
+    { icon: 'down', label: 'Move down', key: 'Ctrl+↓', run: () => moveNode(1), disabled: !editable },
+    { icon: 'move', label: 'Move to…', run: () => moveToCategory(n), disabled: !editable || n.type === 'section' }, '-',
+    { icon: 'note', label: 'Category note…', run: () => editNote(n), disabled: !n || !['section', 'file'].includes(n.type) },
+    { icon: 'palette', label: 'Color…', run: () => colorNode(n), disabled: !n || n.type === 'root' },
+    { icon: 'trash', label: 'Delete', key: 'Del', run: () => deleteNode(n), disabled: !editable }
   ];
 }
 
 /* ---------- table and side panel ---------- */
+function applyFont() {
+  const font = P?.config.font;
+  $('projectFont').textContent = font?.data ? `@font-face{font-family:"ProjectFont";src:url(${font.data})}` : '';
+  document.documentElement.style.setProperty('--pfont', font ? (font.data ? '"ProjectFont"' : JSON.stringify(font.name)) + ', system-ui' : 'inherit');
+}
+const editorFor = id => [...document.querySelectorAll('textarea[data-id]')].find(t => t.dataset.id === id && t.offsetParent);
+/* Re-render without losing the spot you were looking at. */
+function keepPlace(fn) {
+  const grid = $('grid'), top = grid.getBoundingClientRect().top;
+  const first = [...grid.querySelectorAll('.row[data-id]')].find(r => r.getBoundingClientRect().bottom > top + 50);
+  const id = first?.dataset.id, offset = first ? first.getBoundingClientRect().top - top : 0, scroll = grid.scrollTop;
+  fn();
+  const again = [...grid.querySelectorAll('.row[data-id]')].find(r => r.dataset.id === id);
+  grid.scrollTop = scroll;
+  if (again) grid.scrollTop += again.getBoundingClientRect().top - grid.getBoundingClientRect().top - offset;
+}
 function render() {
-  $('toolbar').hidden = !P;
-  if (!P) {
-    $('grid').replaceChildren(startScreen());
-    document.querySelector('main').style.gridTemplateColumns = '1fr';
-    for (const e of [$('left'), $('splitter'), $('side')]) e.hidden = true;
-    return renderTree();
-  }
-  document.querySelector('main').style.gridTemplateColumns = '';
-  for (const e of [$('left'), $('splitter'), $('side')]) e.hidden = false;
-  renderTree(); view.assets ? renderAssets() : renderGrid(); renderSide();
-  if (focusList) renderFocus();
+  const start = !P;
+  $('toolbar').hidden = start;
+  document.querySelector('main').className = start ? 'start' : focusList ? 'focusing' : '';
+  $('focus').hidden = !focusList || start;
+  if (start) { $('grid').replaceChildren(startScreen()); return renderTree(); }
+  renderTree();
+  if (focusList) return renderFocus();
+  view.assets ? renderAssets() : renderGrid(); renderSide();
 }
 function visible() {
   const q = $('search').value.toLowerCase(), f = $('filter').value;
@@ -1137,100 +1353,191 @@ function visible() {
     if (inside && !inside.has(s.id)) return false;
     if (q && !s.key.toLowerCase().includes(q) && !Object.keys(P.langs).some(l => get(l, s.cat, s.key)?.value.toLowerCase().includes(q))) return false;
     if (f === 'changed') return edited.has(s.id);
+    if (f === 'reviewed') return isReviewed(s);
+    if (f === 'unreviewed') return !isHeader(s.key) && !isReviewed(s) && !isMissing(s);
     if (f) { const p = problems(s); return f === 'missing' ? p.includes('missing') : p.length > 0; }
     return true;
   });
 }
 function tags(box, s) { box.replaceChildren(...problems(s).map(p => el('span', { className: 'tag ' + (p === 'missing' ? p : ''), textContent: p }))); }
+
+/* ---------- placeholders: {name}, the form Godot's String.format reads ---------- */
+const slots = text => [...new Set((text || '').match(/\{[A-Za-z_]\w*\}/g) || [])];
+const fillSample = text => text.replace(/\{([A-Za-z_]\w*)\}/g, (m, n) => P.config.placeholders.find(p => p.name === n)?.example || m).replace(/\\n/g, '\n');
+function insertText(text) {
+  const box = lastEditor;
+  if (!box?.isConnected) return say('Click in a translation box first.');
+  box.focus(); box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end'); box.oninput();
+}
+/* Chips for every placeholder in the source: green once it is in the translation. */
+function chips(box, s, value) {
+  box.replaceChildren(...slots(get(ref(), s.cat, s.key)?.value).map(p => el('button', { type: 'button', className: 'chip' + (value.includes(p) ? ' ok' : ''), textContent: p, title: 'Insert ' + p, tabIndex: -1,
+    onmousedown: e => e.preventDefault(), onclick: e => { e.stopPropagation(); lastEditor = box.editor; insertText(p); } })));
+}
+function placeholderItems() {
+  const s = view.sel, names = [...new Set([...(s ? slots(get(ref(), s.cat, s.key)?.value) : []), ...P.config.placeholders.map(p => '{' + p.name + '}')])];
+  return [{ title: 'Insert at the cursor' }, ...names.map(n => ({ label: n, run: () => insertText(n) })), '-', { icon: 'plus', label: 'New placeholder…', run: newPlaceholder }];
+}
+async function newPlaceholder() {
+  const name = el('input', { placeholder: 'player' }), example = el('input', { placeholder: 'Alex' });
+  const target = lastEditor?.dataset.id;
+  if (!await dialog('New placeholder', el('table', {}, field('Name', name), field('Example value', example)), 'Add')) return;
+  const n = name.value.trim().replace(/[{}]/g, '');
+  if (!/^[A-Za-z_]\w*$/.test(n)) return alert('Use letters, numbers and _ (no spaces).');
+  changeConfig('add placeholder ' + n, c => { c.placeholders = [...c.placeholders.filter(p => p.name !== n), { name: n, example: example.value }]; });
+  lastEditor = editorFor(target) || lastEditor; insertText('{' + n + '}');
+}
+
 /* A text box bound to one string of the translation language. */
-function editor(s, warn) {
-  let session = 0;
-  const lang = tgt(), box = el('textarea', { rows: 1, value: get(lang, s.cat, s.key)?.value ?? '', spellcheck: true, 'aria-label': s.key });
-  box.onfocus = () => { session = performance.now(); };
-  box.oninput = () => { edited.add(s.id); write(s.cat, s.key, lang, box.value, `${lang}|${s.id}|${session}`); tags(warn, s); updateCounts(); };
+function editor(s, warn, after) {
+  let burst = 0, last = 0;
+  const lang = tgt(), box = el('textarea', { rows: 1, value: get(lang, s.cat, s.key)?.value ?? '', spellcheck: true, 'aria-label': s.key, 'data-id': s.id });
+  const bar = el('div', { className: 'chips' }); bar.editor = box;
+  box.onfocus = () => { burst++; lastEditor = box; };
+  box.oninput = e => {
+    const now = performance.now();
+    if (now - last > 1200 || e?.data === ' ') burst++;
+    last = now; edited.add(s.id);
+    write(s, lang, box.value, `${lang}|${s.id}|${burst}`);
+    tags(warn, s); chips(bar, s, box.value); updateCounts(); after?.(box.value);
+  };
   box.onblur = () => { box.value = get(lang, s.cat, s.key)?.value ?? ''; };
   box.newline = () => { box.setRangeText('\\n', box.selectionStart, box.selectionEnd, 'end'); box.oninput(); };
-  return box;
+  chips(bar, s, box.value);
+  return [box, bar];
+}
+function reviewButton(s) {
+  const on = isReviewed(s);
+  return el('button', { type: 'button', className: 'review' + (on ? ' on' : ''), title: on ? 'Reviewed (click to undo)' : 'Mark as reviewed (Ctrl+Enter)', 'aria-pressed': String(on), tabIndex: -1,
+    onclick: e => { e.stopPropagation(); setReviewed(s, !isReviewed(s)); keepPlace(render); } }, icon('check'));
 }
 function renderGrid() {
   const rows = visible(), one = ref() === tgt();
   const at = view.sel ? rows.findIndex(s => s.id === view.sel.id) : -1;
   if (at >= view.limit) view.limit = at + 50;
   $('grid').classList.toggle('one', one);
-  const out = [el('div', { className: 'row head' }, el('div', { textContent: `Key (${rows.length})` }), one ? null : el('div', { textContent: ref() }), el('div', { textContent: tgt() }))];
+  const out = [el('div', { className: 'row head' }, el('div', { textContent: `Key · ${rows.length}` }), one ? null : el('div', { textContent: ref() }), el('div', { textContent: tgt() }), el('div'))];
+  const node = nodes.get(view.node), note = !$('search').value && noteOf(node);
+  if (note) out.push(el('div', { className: 'banner', onclick: () => editNote(node) }, icon('note'), el('span', { textContent: note })));
   for (const s of rows.slice(0, view.limit)) {
     const r = get(ref(), s.cat, s.key), color = colorOf(s), warn = el('div'); tags(warn, s);
-    const box = editor(s, warn);
+    const [box, bar] = editor(s, warn);
     const select = () => { if (view.sel?.id === s.id) return; view.sel = s; document.querySelectorAll('.row.sel').forEach(e => e.classList.remove('sel')); row.classList.add('sel'); renderSide(); };
     const focused = box.onfocus;
     box.onfocus = () => { focused(); select(); };
     box.onkeydown = e => {
       if (e.key !== 'Enter' || e.isComposing) return;
       e.preventDefault();
-      if (e.shiftKey) box.newline();
-      else { const boxes = [...$('grid').querySelectorAll('textarea')]; boxes[boxes.indexOf(box) + 1]?.focus(); }
+      if (e.shiftKey) return box.newline();
+      const next = () => { const boxes = [...$('grid').querySelectorAll('textarea')]; boxes[boxes.findIndex(b => b.dataset.id === s.id) + 1]?.focus(); };
+      if (e.ctrlKey || e.metaKey) { setReviewed(s, true); keepPlace(render); }
+      next();
     };
-    const row = el('div', { className: 'row' + (view.sel?.id === s.id ? ' sel' : ''), style: color ? '--c:' + color : '', onclick: select },
+    const row = el('div', { className: 'row' + (view.sel?.id === s.id ? ' sel' : ''), 'data-id': s.id, style: color ? '--c:' + color : '', onclick: select },
       el('div', {}, el('div', { className: 'key', textContent: s.key }), r?.comment ? el('div', { className: 'note', textContent: r.comment }) : null, warn),
-      one ? null : el('div', { className: 'ref', textContent: r?.value ?? '—' }), box);
+      one ? null : el('div', { className: 'ref', textContent: r?.value ?? '—' }), el('div', {}, box, bar), reviewButton(s));
     out.push(row);
   }
+  if (!rows.length) out.push(el('p', { className: 'empty note', textContent: 'Nothing here. Try another filter or search.' }));
   if (rows.length > view.limit) out.push(el('button', { textContent: `Show more (${rows.length - view.limit} left)`, onclick: () => { view.limit += 200; renderGrid(); } }));
   $('grid').replaceChildren(...out);
 }
 function glossaryHits(s) {
   const text = (get(ref(), s.cat, s.key)?.value || '').toLowerCase(), lang = tgt();
-  return settings.glossary.filter(g => g.term && text.includes(g.term.toLowerCase())).map(g =>
+  return glossary().filter(g => text.includes(g.term.toLowerCase())).map(g =>
     el('p', {}, el('b', { textContent: g.term }), ' → ' + (g[lang] || '(no ' + lang + ' term yet)'), g.note ? el('div', { className: 'note', textContent: g.note }) : null));
 }
+/* ---------- translation memory: text already translated elsewhere ---------- */
+function trigrams(t) { const s = ' ' + t.toLowerCase() + ' ', out = new Set(); for (let i = 0; i < s.length - 2; i++) out.add(s.slice(i, i + 3)); return out; }
+function memory(s) {
+  const source = get(ref(), s.cat, s.key)?.value, lang = tgt(), found = new Map();
+  if (!source || ref() === lang) return [];
+  const a = trigrams(source), current = get(lang, s.cat, s.key)?.value;
+  for (const o of strings()) {
+    if (o.id === s.id || isHeader(o.key)) continue;
+    const from = get(ref(), o.cat, o.key)?.value, to = get(lang, o.cat, o.key)?.value;
+    if (!from || !to || to === current || from.length > source.length * 2 || source.length > from.length * 2) continue;
+    let score = 1;
+    if (from !== source) { const b = trigrams(from); let same = 0; a.forEach(g => b.has(g) && same++); score = 2 * same / (a.size + b.size); }
+    if (score >= .6 && !(found.get(to)?.score >= score)) found.set(to, { to, from, score });
+  }
+  return [...found.values()].sort((x, y) => y.score - x.score).slice(0, 3);
+}
+function memoryList(s) {
+  return memory(s).map(m => el('button', { type: 'button', className: 'suggest', title: 'Use this translation', onclick: () => {
+    change('use suggestion on ' + s.key, [[tgt(), s.cat]], () => put(tgt(), s.cat, s.key, m.to), null, s); edited.add(s.id); keepPlace(render);
+  } }, el('b', { textContent: Math.round(m.score * 100) + '%' }), el('span', {}, m.to, el('small', { textContent: m.from }))));
+}
 function renderSide() {
-  const s = view.sel;
-  if (!s || !filesWith(s.cat, s.key).length) return $('side').replaceChildren(el('p', { className: 'note', textContent: 'Select a string to see its comment, glossary matches and other languages. Press Tab to focus on it.' }));
+  const s = view.sel, node = nodes.get(view.node);
+  if (!s && node && ['section', 'file'].includes(node.type)) {
+    const note = el('textarea', { value: noteOf(node), placeholder: 'What should translators know about this group?', 'aria-label': 'Category note' });
+    note.onchange = () => { setNote(node, note.value); keepPlace(render); };
+    return $('side').replaceChildren(el('h3', { textContent: 'Note for ' + node.name }), note);
+  }
+  if (!s || !filesWith(s.cat, s.key).length) return $('side').replaceChildren(el('p', { className: 'note', textContent: 'Select a string to see its comment, glossary matches, suggestions and other languages. Press Tab to focus on it.' }));
   const r = get(ref(), s.cat, s.key);
-  const note = el('textarea', { value: r?.comment || '', placeholder: 'Context for translators, e.g. "shown when the player dies"', disabled: !r });
-  note.onchange = () => { edited.add(s.id); change('comment ' + s.key, [[ref(), s.cat]], () => C.setComment(file(ref(), s.cat).doc, s.key, note.value)); renderGrid(); };
-  const hits = glossaryHits(s);
-  $('side').replaceChildren(
+  const note = el('textarea', { value: r?.comment || '', placeholder: 'Context for translators, e.g. "shown when the player dies"', disabled: !r, 'aria-label': 'Comment' });
+  note.onchange = () => { edited.add(s.id); change('comment ' + s.key, [[ref(), s.cat]], () => C.setComment(file(ref(), s.cat).doc, s.key, note.value)); keepPlace(renderGrid); };
+  const hits = glossaryHits(s), similar = memoryList(s);
+  $('side').replaceChildren(...[
     el('div', { className: 'key', textContent: s.key }),
     el('h3', { textContent: `Comment (saved in ${ref()})` }), note,
+    similar.length ? el('h3', { textContent: 'Suggestions' }) : null, ...similar,
     el('h3', { textContent: 'Glossary' }), ...(hits.length ? hits : [el('p', { className: 'note', textContent: 'No terms in this string.' })]),
-    el('h3', { textContent: 'All languages' }), ...Object.keys(P.langs).map(l => el('p', {}, el('b', { textContent: l + ': ' }), get(l, s.cat, s.key)?.value || '—')));
+    el('h3', { textContent: 'All languages' }), ...Object.keys(P.langs).map(l => el('p', {}, el('b', { textContent: l + ': ' }), get(l, s.cat, s.key)?.value || '—'))].filter(Boolean));
 }
 
-/* ---------- focus mode (Tab) ---------- */
+/* ---------- focus mode (Tab): one string, headers stay ---------- */
 function openFocus() {
   if (!P || view.assets) return;
-  document.activeElement?.blur();
-  focusList = visible(); if (!focusList.length) { focusList = null; return say('No strings to focus on.'); }
-  focusAt = Math.max(0, focusList.findIndex(s => s.id === view.sel?.id));
-  $('focus').hidden = false; renderFocus();
+  const list = visible();
+  if (!list.length) return say('No strings to focus on.');
+  focusList = list.map(s => s.id);
+  focusAt = Math.max(0, focusList.indexOf(view.sel?.id));
+  render();
 }
 function closeFocus() {
   if (!focusList) return;
-  focusList = null; $('focus').hidden = true; $('focus').replaceChildren();
-  if (P) { render(); const box = $('grid').querySelector('.row.sel textarea'); box?.scrollIntoView({ block: 'center' }); box?.focus(); }
+  focusList = null; render();
+  const box = view.sel && editorFor(view.sel.id);
+  box?.scrollIntoView({ block: 'center' }); box?.focus();
 }
 function focusStep(d) { focusAt = Math.max(0, Math.min(focusList.length - 1, focusAt + d)); renderFocus(); }
 function renderFocus() {
-  const s = focusList[focusAt], r = get(ref(), s.cat, s.key), warn = el('div'); view.sel = s; tags(warn, s);
-  const box = editor(s, warn);
+  const byId = new Map(strings().map(s => [s.id, s]));
+  focusList = focusList.filter(id => byId.has(id));
+  if (!focusList.length) return closeFocus();
+  focusAt = Math.min(focusAt, focusList.length - 1);
+  const s = byId.get(focusList[focusAt]), r = get(ref(), s.cat, s.key), warn = el('div'); view.sel = s; tags(warn, s);
+  const preview = el('div', { className: 'preview' });
+  const showPreview = value => { preview.hidden = !slots(value).length; preview.textContent = 'Preview: ' + fillSample(value); };
+  const [box, bar] = editor(s, warn, showPreview);
+  showPreview(box.value);
   box.onkeydown = e => {
-    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.shiftKey ? box.newline() : focusStep(1); }
-    else if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); focusStep(e.key === 'PageUp' ? -1 : 1); }
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      if (e.shiftKey) return box.newline();
+      if (e.ctrlKey || e.metaKey) setReviewed(s, true);
+      focusStep(1);
+    } else if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); focusStep(e.key === 'PageUp' ? -1 : 1); }
   };
   const others = Object.keys(P.langs).filter(l => l !== tgt() && l !== ref());
-  const color = colorOf(s);
+  const color = colorOf(s), similar = memoryList(s), hits = glossaryHits(s), one = ref() === tgt();
   $('focus').replaceChildren(el('div', { className: 'card' },
     el('div', { className: 'bar' }, el('button', { textContent: '‹ Previous', onclick: () => focusStep(-1), disabled: focusAt === 0 }),
       el('span', { className: 'note', textContent: `${focusAt + 1} of ${focusList.length}` + (s.section ? ' · ' + s.section : '') }),
       el('button', { textContent: 'Next ›', onclick: () => focusStep(1), disabled: focusAt === focusList.length - 1 })),
-    el('div', { className: 'key', textContent: s.key, style: color ? '--c:' + color : '' }),
+    el('progress', { max: focusList.length, value: focusAt + 1 }),
+    el('div', { className: 'bar' }, el('div', { className: 'key', textContent: s.key, style: color ? '--c:' + color : '' }), reviewButton(s)),
     r?.comment ? el('div', { className: 'note', textContent: r.comment }) : null,
-    ref() === tgt() ? null : el('div', { className: 'label', textContent: ref() }),
-    ref() === tgt() ? null : el('div', { className: 'source big', textContent: r?.value ?? '—' }),
-    el('div', { className: 'label', textContent: tgt() }), box, warn, ...glossaryHits(s),
+    one ? null : el('div', { className: 'label', textContent: ref() }),
+    one ? null : el('div', { className: 'source big', textContent: r?.value ?? '—' }),
+    el('div', { className: 'label', textContent: tgt() }), box, bar, preview, warn,
+    similar.length ? el('div', {}, el('div', { className: 'label', textContent: 'Suggestions' }), ...similar) : null,
+    hits.length ? el('div', {}, ...hits) : null,
     others.length ? el('div', { className: 'others' }, ...others.flatMap(l => [el('b', { textContent: l }), el('span', { textContent: get(l, s.cat, s.key)?.value || '—' })])) : null,
-    el('div', { className: 'bar' }, el('span', { className: 'note', textContent: 'Enter: next · Shift+Enter: \\n · PgUp/PgDn · Tab or Esc: back' }), el('button', { textContent: 'Close', onclick: closeFocus }))));
+    el('div', { className: 'bar' }, el('span', { className: 'note', textContent: 'Enter: next · Ctrl+Enter: reviewed, next · Tab: back to the list' }), el('button', { textContent: 'Back to list', onclick: closeFocus }))));
   box.focus(); box.setSelectionRange(box.value.length, box.value.length);
 }
 
@@ -1270,6 +1577,16 @@ function replaceAsset(name) {
   input.onchange = async () => { if (input.files[0]) { changeAsset(name, new Uint8Array(await input.files[0].arrayBuffer())); render(); } };
   input.click();
 }
+function addAssets() {
+  const input = el('input', { type: 'file', multiple: true });
+  input.onchange = async () => {
+    const some = Object.values(P.langs[tgt()])[0]?.path || Object.values(Object.values(P.langs)[0])[0].path;
+    const base = P.mode === 'folders' ? [...some.split('/').slice(0, P.depth), tgt()].join('/') + '/' : some.replace(/[^/]*$/, '');
+    for (const f of input.files) changeAsset(base + 'images/' + f.name, new Uint8Array(await f.arrayBuffer()));
+    view.assets = true; keepPlace(render);
+  };
+  input.click();
+}
 function renderAssets() {
   urls.forEach(URL.revokeObjectURL); urls = [];
   const ref = $('refLang').value, tgt = $('tgtLang').value, pairs = new Map();
@@ -1286,9 +1603,10 @@ function renderAssets() {
     const dir = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '(top level)';
     folders.set(dir, [...(folders.get(dir) || []), [rel, pair]]);
   }
-  const head = el('div', { className: 'row head' }, el('div', { textContent: 'File' }), el('div', { textContent: P.mode === 'folders' && ref !== tgt ? ref : '' }), el('div', { textContent: tgt }));
+  const head = el('div', { className: 'row head assets' }, el('div', { textContent: 'File' }), el('div', { textContent: P.mode === 'folders' && ref !== tgt ? ref : '' }), el('div', { textContent: tgt }));
   $('grid').classList.remove('one');
-  $('grid').replaceChildren(head, ...[...folders].map(([dir, list]) => {
+  const add = el('button', { className: 'addfile', onclick: addAssets }, icon('plus'), ' Add images or files to ' + tgt);
+  $('grid').replaceChildren(head, add, ...[...folders].map(([dir, list]) => {
     const box = el('details', {}, el('summary', { textContent: `${dir} (${list.length})` }));
     const fill = () => {
       if (!box.open || box.children.length > 1) return;
@@ -1302,122 +1620,238 @@ function renderAssets() {
 }
 
 /* ---------- dialogs ---------- */
-function dialog(title, body, ok = 'OK') {
+function dialog(title, body, ok = 'OK', wide = false) {
   const d = $('dlg');
+  d.className = wide ? 'wide' : '';
   d.replaceChildren(el('form', { method: 'dialog' }, el('h3', { textContent: title }), body,
-    el('div', { className: 'actions' }, el('button', { value: 'ok', textContent: ok }), el('button', { value: '', textContent: 'Cancel', formNoValidate: true }))));
-  d.returnValue = ''; d.showModal();
-  d.querySelector('input,select:not([hidden])')?.focus();
+    el('div', { className: 'actions' }, ok ? el('button', { value: 'ok', className: 'primary', textContent: ok }) : null,
+      el('button', { value: '', textContent: ok ? 'Cancel' : 'Close', formNoValidate: true }))));
+  d.returnValue = '';
+  if (!d.open) d.showModal();
+  d.querySelector('input,textarea,select:not([hidden])')?.focus();
   return new Promise(res => d.onclose = () => res(d.returnValue === 'ok'));
+}
+function newLanguage(name, locale) {
+  const from = P.langs[ref()], targets = Object.keys(from).map(c => [name, c]);
+  P.langs[name] = Object.create(null);
+  change('add language ' + name, targets, () => {
+    for (const [, c] of targets) {
+      const doc = ensureFile(name, c).doc, src = file(ref(), c).doc;
+      doc.eol = src.eol;
+      for (const section of C.sections(src)) { C.addSection(doc, section); C.setSectionComment(doc, section, C.sectionComment(src, section)); }
+      if (get(ref(), c, 'locale')) {
+        for (const [k, v] of [['language', name], ['locale', locale], ['translator', '']]) C.setValue(doc, k, v);
+        C.moveToSection(doc, ['language', 'locale', 'translator'], C.index(src).get('locale').section);
+      }
+      if (!doc.lines.length) doc.lines.push({ raw: '# ' + name }, { raw: '' });
+    }
+  });
 }
 async function addLanguage() {
   if (!P) return;
-  const input = el('input', { placeholder: 'Spanish' });
-  if (!await dialog('New language (starts empty, filled as you translate)', input, 'Add')) return;
+  const input = el('input', { placeholder: 'Spanish' }), locale = el('input', { placeholder: 'es' });
+  if (!await dialog('New language', el('table', {}, field('Name', input), field('Locale code', locale)), 'Add')) return;
   const name = input.value.trim();
   if (!name || /[\\/:*?"<>|]|\.\.|^__proto__$/.test(name) || P.langs[name]) return alert('Choose a new, valid name.');
-  P.langs[name] = Object.create(null); cache = null;
-  fillLanguages([ref(), tgt()]); $('tgtLang').value = name; view.node = ''; render();
+  newLanguage(name, locale.value.trim() || name.slice(0, 2).toLowerCase());
+  fillLanguages([ref(), name]); keepPlace(render);
 }
-async function editHeader() {
+/* A second .lang file (items.lang, text.lang...) in every language folder. */
+async function addFile() {
   if (!P) return;
-  const lang = tgt(), cat = Object.keys(P.langs[lang])[0] ?? catNames()[0];
-  const fields = settings.headerKeys || HEADER;
-  const names = el('input', { value: fields.join(', '), size: 40 });
-  const inputs = fields.map(k => [k, el('input', { value: get(lang, cat, k)?.value || '' })]);
-  if (!await dialog(`Header of ${lang}` + (cat ? ' / ' + cat : ''), el('div', {}, el('table', {}, ...inputs.map(([k, i]) => field(k, i))), el('p', { className: 'note', textContent: 'Header fields (applied next time you open this window):' }), names), 'Apply')) return;
-  change('edit header', [[lang, cat]], () => {
-    const doc = ensureFile(lang, cat).doc;
-    const fresh = inputs.filter(([k, i]) => i.value && C.findKey(doc, k) < 0);
-    inputs.filter(([k]) => C.findKey(doc, k) >= 0).forEach(([k, i]) => C.setValue(doc, k, i.value));
-    if (fresh.length) doc.lines.unshift({ raw: '# --------   Translation   ---------' }, ...fresh.map(([k, i]) => ({ key: k, pre: k + '=', value: i.value })), { raw: '' });
+  if (P.mode !== 'folders') return alert('This project has one file per language. Use "File > Convert to language folders" first.');
+  const input = el('input', { placeholder: 'items' });
+  if (!await dialog('New .lang file in every language', input, 'Add')) return;
+  const name = input.value.trim().replace(/\.lang$/i, '');
+  if (!name || /[\\/:*?"<>|]|\.\./.test(name) || catNames().includes(name)) return alert('Choose a new, valid name.');
+  const targets = Object.keys(P.langs).map(l => [l, name]);
+  change('add file ' + name + '.lang', targets, () => {
+    for (const [l] of targets) {
+      const sample = Object.values(P.langs[l])[0].path;
+      P.langs[l][name] = { path: sample.replace(/[^/]*$/, name + '.lang'), doc: C.parseLang('# ' + name + '\n') };
+      P.langs[l][name].doc.lines.push({ raw: '' });
+    }
   });
-  settings.headerKeys = names.value.split(',').map(x => x.trim()).filter(goodKey); saveSettings(); render();
+  keepPlace(render);
 }
-/* Editable list used by colours and glossary. */
-async function listEditor(title, items, cols) {
-  const body = el('table'), rows = [];
-  const add = item => {
-    const inputs = cols.map(c => el('input', { type: c.type || 'text', value: item[c.id] || (c.type === 'color' ? '#e06c75' : ''), placeholder: c.label }));
-    const tr = el('tr', {}, ...inputs.map(i => el('td', {}, i)), el('td', {}, el('button', { type: 'button', textContent: '✕', title: 'Remove', onclick: () => { tr.remove(); rows.splice(rows.indexOf(entry), 1); } })));
-    const entry = { item, inputs }; rows.push(entry); body.append(tr);
-  };
-  items.forEach(add);
-  const ok = await dialog(title, el('div', {}, body, el('button', { type: 'button', textContent: '+ Add', onclick: () => add({}) })), 'Apply');
-  return ok ? rows.map(r => Object.assign({ ...r.item }, Object.fromEntries(cols.map((c, i) => [c.id, r.inputs[i].value.trim()])))).filter(x => x[cols[0].id]) : null;
-}
-async function editColors() {
-  const r = await listEditor('Colors: a category, file or key prefix (ui, Dialogue, todor)', settings.colors, [{ id: 'match', label: 'ui' }, { id: 'color', label: 'color', type: 'color' }]);
-  if (r) { settings.colors = r; saveSettings(); render(); }
-}
-async function editGlossary() {
-  const langs = P ? Object.keys(P.langs).filter(l => l !== ref()) : [];
-  const r = await listEditor('Glossary: names that must stay consistent', settings.glossary, [{ id: 'term', label: 'Term' }, ...langs.map(l => ({ id: l, label: l })), { id: 'note', label: 'Note' }]);
-  if (r) { settings.glossary = r; saveSettings(); render(); }
-}
-async function preferences() {
-  const pick = (value, options) => { const s = el('select', {}, ...options.map(([v, t]) => el('option', { value: v, textContent: t }))); s.value = value; return s; };
-  const theme = pick(settings.theme, [['dark', 'Dark'], ['light', 'Light']]);
-  const size = pick(settings.size, [[13, 'Small'], [15, 'Normal'], [17, 'Large'], [19, 'Extra large']]);
-  const csv = pick(settings.csv, [['auto', 'Automatic (follows your system)'], [';', 'Semicolon ;'], [',', 'Comma ,']]);
-  if (!await dialog('Preferences', el('table', {}, field('Theme', theme), field('Text size', size), field('CSV separator', csv)), 'Apply')) return;
-  Object.assign(settings, { theme: theme.value, size: +size.value, csv: csv.value }); saveSettings(); render();
-}
-async function resetSettings() {
-  if (!await dialog('Reset settings?', el('p', { textContent: 'Removes your colors, glossary and preferences. Your files are not touched.' }), 'Reset')) return;
-  settings = defaults(); saveSettings(); render();
-}
-function history_() {
-  const d = el('div', {}, ...(undoStack.length ? undoStack.map((step, i) => el('button', { type: 'button', style: 'display:block;width:100%;text-align:left;margin:2px 0', textContent: step.label,
-    onclick: () => { $('dlg').close(); while (undoStack.length > i + 1) undo(); } })).reverse() : [el('p', { className: 'note', textContent: 'No changes yet.' })]));
-  dialog('Edit history (click to go back to that point)', d, 'Close');
-}
-function shortcuts() {
-  const list = [['Tab', 'Focus on the current string'], ['Enter / Shift+Enter', 'Next string / insert \\n'], ['↑ ↓ ← →', 'Move around the tree'], ['Ctrl+↑ / Ctrl+↓', 'Reorder in the tree'],
-    ['Ctrl+X, C, V', 'Cut, copy, paste in the tree'], ['F2 / Del', 'Rename / delete in the tree'], ['Ctrl+S', 'Save'], ['Ctrl+Z / Ctrl+Y', 'Undo / redo'], ['Ctrl+F', 'Search'], ['Ctrl+H', 'Edit history'], ['Ctrl+O', 'Open a .lang file'], ['Ctrl+R', 'Reload from disk']];
-  dialog('Keyboard shortcuts', el('table', {}, ...list.map(([k, t]) => field(k, el('span', { textContent: t })))), 'Close');
+/* English.lang, French.lang  ->  English/strings.lang, French/strings.lang */
+async function convertToFolders() {
+  if (!P) return;
+  if (P.mode !== 'files') return alert('This project already uses language folders.');
+  const input = el('input', { value: 'strings' });
+  if (!await dialog('Convert to one folder per language', el('div', {}, el('p', { textContent: 'Each language gets its own folder, so it can hold several .lang files and images. Your current files stay on disk; delete them once you have checked the new ones.' }), el('table', {}, field('File name', input))), 'Convert')) return;
+  const name = input.value.trim().replace(/\.lang$/i, '');
+  if (!name || /[\\/:*?"<>|]|\.\./.test(name)) return alert('Choose a valid file name.');
+  const sample = Object.values(P.langs[ref()])[0].path, base = sample.replace(/[^/]*$/, '');
+  dirty.clear();
+  for (const l of Object.keys(P.langs)) {
+    const doc = P.langs[l][''].doc, path = `${base}${l}/${name}.lang`;
+    P.langs[l] = Object.assign(Object.create(null), { [name]: { path, doc } });
+    dirty.add(path);
+  }
+  P.mode = 'folders'; P.depth = base.split('/').length - 1; handles = new Map(); undoStack = []; redoStack = [];
+  P.config.status = {}; view = freshView(); touched(); render(); say('Converted. Save to create the folders.');
 }
 
-/* ---------- menus and toolbar ---------- */
-let openMenu = null;
-function closePopup() { openMenu?.remove(); openMenu = null; document.querySelectorAll('#menubar .open').forEach(b => b.classList.remove('open')); }
-function popup(x, y, items) {
-  closePopup();
-  openMenu = el('div', { className: 'popup', role: 'menu' }, ...items.map(i => i === '-' ? el('hr') : i.title ? el('div', { className: 'title', textContent: i.title })
-    : el('button', { role: 'menuitem', disabled: !!i.disabled, onclick: () => { closePopup(); i.run(); } }, el('span', { textContent: i.label }), i.key ? el('kbd', { textContent: i.key }) : null)));
-  document.body.append(openMenu);
-  openMenu.style.left = Math.max(4, Math.min(x, innerWidth - openMenu.offsetWidth - 4)) + 'px';
-  openMenu.style.top = Math.max(4, Math.min(y, innerHeight - openMenu.offsetHeight - 4)) + 'px';
+/* ---------- find and replace ---------- */
+async function findReplace() {
+  if (!P) return;
+  const find = el('input', { value: $('search').value }), repl = el('input'), exact = el('input', { type: 'checkbox' }), only = el('input', { type: 'checkbox' }), out = el('div', { className: 'matches' });
+  const lang = tgt();
+  const matches = () => {
+    if (!find.value) return [];
+    const re = new RegExp(find.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), exact.checked ? 'g' : 'gi');
+    const scope = only.checked ? visible() : strings();
+    return scope.filter(s => !isHeader(s.key)).map(s => { const v = get(lang, s.cat, s.key)?.value || ''; return { s, v, next: v.replace(re, () => repl.value) }; }).filter(m => m.next !== m.v);
+  };
+  const show = () => { const m = matches(); out.replaceChildren(el('b', { textContent: `${m.length} string(s) would change` }), ...m.slice(0, 6).map(x => el('p', {}, el('div', { className: 'key', textContent: x.s.key }), el('del', { textContent: x.v }), el('br'), el('ins', { textContent: x.next })))); };
+  find.oninput = repl.oninput = exact.onchange = only.onchange = show; show();
+  if (!await dialog('Find and replace in ' + lang, el('div', {}, el('table', {}, field('Find', find), field('Replace with', repl)), el('label', {}, exact, ' Match case'), '  ', el('label', {}, only, ' Only the strings shown now'), out), 'Replace all')) return;
+  const list = matches();
+  change(`replace "${find.value}" (${list.length})`, [...new Set(list.map(m => m.s.cat))].map(c => [lang, c]), () => list.forEach(m => { put(lang, m.s.cat, m.s.key, m.next); edited.add(m.s.id); }));
+  keepPlace(render); say(`Replaced in ${list.length} string(s).`);
 }
-const below = (button, items) => { const r = button.getBoundingClientRect(); popup(r.left, r.bottom + 2, items); };
+function showHistory() {
+  if (!P) return;
+  const item = (step, run, cls) => el('button', { type: 'button', className: 'step ' + cls, textContent: step.label, onclick: () => { run(); showHistory(); } });
+  const list = [...redoStack.map((s, i) => item(s, () => { while (redoStack.length > i) redo(); }, 'undone')),
+    ...undoStack.map((s, i) => item(s, () => { while (undoStack.length > i + 1) undo(); }, '')).reverse()];
+  dialog('Edit history', el('div', { className: 'history' }, ...(list.length ? list : [el('p', { className: 'note', textContent: 'No changes yet.' })])), null);
+}
+
+/* ---------- settings window ---------- */
+const SHORTCUTS = [['Tab', 'Focus on the current string'], ['Enter', 'Next string'], ['Shift+Enter', 'Insert \\n'], ['Ctrl+Enter', 'Mark reviewed and go next'], ['Ctrl+E', 'Insert a placeholder'],
+  ['↑ ↓ ← →', 'Move around the tree'], ['Shift+↑ / ↓', 'Previous / next category'], ['Ctrl+↑ / ↓', 'Reorder in the tree'], ['Alt+Shift+↓ / ↑', 'Expand / collapse the whole tree'],
+  ['Ctrl+X, C, V', 'Cut, copy, paste in the tree'], ['F2 / Del', 'Rename / delete in the tree'], ['Ctrl+S', 'Save'], ['Ctrl+Z', 'Undo'], ['Ctrl+Y or Ctrl+Shift+Z', 'Redo'],
+  ['Ctrl+F', 'Search'], ['Ctrl+Shift+F', 'Find and replace'], ['Ctrl+H', 'Edit history'], ['Ctrl+O', 'Open a .lang file'], ['Ctrl+R', 'Reload from disk']];
+/* Rows of inputs that save as soon as you leave a field. */
+function listEditor(items, cols, commit) {
+  const many = cols.length > 3, body = el(many ? 'div' : 'table'), rows = [];
+  const read = () => commit(rows.map(r => Object.assign({ ...r.item }, Object.fromEntries(cols.map((c, i) => [c.id, r.inputs[i].value.trim()])))).filter(x => x[cols[0].id]));
+  const add = item => {
+    const inputs = cols.map(c => el('input', { type: c.type || 'text', value: item[c.id] || (c.type === 'color' ? '#e06c75' : ''), placeholder: c.label, 'aria-label': c.label, onchange: read }));
+    const entry = { item, inputs };
+    const remove = el('button', { type: 'button', textContent: many ? 'Remove' : '✕', title: 'Remove', onclick: () => { tr.remove(); rows.splice(rows.indexOf(entry), 1); read(); } });
+    const tr = many ? el('div', { className: 'entry' }, ...inputs.map((i, n) => el('label', {}, el('span', { textContent: cols[n].label }), i)), remove)
+      : el('tr', {}, ...inputs.map(i => el('td', {}, i)), el('td', {}, remove));
+    rows.push(entry); body.append(tr);
+  };
+  items.forEach(add);
+  return el('div', {}, body, el('button', { type: 'button', onclick: () => add({}) }, icon('plus'), ' Add'));
+}
+const pickOne = (value, options, onpick) => { const s = el('select', {}, ...options.map(([v, t]) => el('option', { value: v, textContent: t }))); s.value = value; s.onchange = () => onpick(s.value); return s; };
+const hint = t => el('p', { className: 'note', textContent: t });
+const colorCols = [{ id: 'match', label: 'Category, file or key prefix (ui, Dialogue, todor)' }, { id: 'color', label: 'Color', type: 'color' }];
+const glossaryCols = () => [{ id: 'term', label: 'Term' }, ...(P ? Object.keys(P.langs).filter(l => l !== ref()) : []).map(l => ({ id: l, label: l })), { id: 'note', label: 'Note' }];
+const appSet = (k, v) => { settings[k] = v; saveSettings(); };
+const projectSet = (k, label) => v => changeConfig(label, c => { c[k] = v; });
+const PAGES = [
+  ['App', 'General', 'settings', () => [el('table', {}, field('CSV separator', pickOne(settings.csv, [['auto', 'Automatic (follows your system)'], [';', 'Semicolon ;'], [',', 'Comma ,']], v => appSet('csv', v)))),
+    hint('Excel in Portuguese expects semicolons. Automatic already handles that.'), el('button', { type: 'button', textContent: 'Reset app settings', onclick: () => { settings = defaults(); saveSettings(); openSettings('General'); } })]],
+  ['App', 'Appearance', 'palette', () => [el('table', {}, field('Theme', pickOne(settings.theme, [['dark', 'Dark'], ['light', 'Light']], v => appSet('theme', v))),
+    field('Text size', pickOne(settings.size, [[13, 'Small'], [15, 'Normal'], [17, 'Large'], [19, 'Extra large']], v => appSet('size', +v))))]],
+  ['App', 'Shortcuts', 'keyboard', () => [el('table', {}, ...SHORTCUTS.map(([k, t]) => el('tr', {}, el('td', {}, el('kbd', { textContent: k })), el('td', { textContent: t }))))]],
+  ['Every project', 'Colors', 'palette', () => [hint('These win over project colors with the same name.'), listEditor(settings.colors, colorCols, v => appSet('colors', v))]],
+  ['Every project', 'Glossary', 'book', () => [hint('These win over project terms with the same name.'), listEditor(settings.glossary, glossaryCols(), v => appSet('glossary', v))]],
+  ['This project', 'Colors (project)', 'palette', () => [listEditor(P.config.colors, colorCols, projectSet('colors', 'edit colors'))], true],
+  ['This project', 'Glossary (project)', 'book', () => [hint('Names that must stay consistent: mobs, places, items.'), listEditor(P.config.glossary, glossaryCols(), projectSet('glossary', 'edit glossary'))], true],
+  ['This project', 'Placeholders', 'braces', () => [hint('Write {player} in a string; in Godot: tr("key").format({"player": name}). Example values are used for previews.'),
+    listEditor(P.config.placeholders, [{ id: 'name', label: 'name' }, { id: 'example', label: 'Example value' }], projectSet('placeholders', 'edit placeholders'))], true],
+  ['This project', 'Font', 'font', () => {
+    const file = el('input', { type: 'file', accept: '.ttf,.otf,.woff,.woff2' });
+    file.onchange = () => { const f = file.files[0]; if (!f) return; if (f.size > 4e6) return alert('Pick a font under 4 MB.'); const r = new FileReader(); r.onload = () => { projectSet('font', 'set project font')({ name: f.name, data: r.result }); openSettings('Font'); }; r.readAsDataURL(f); };
+    const name = el('input', { value: P.config.font && !P.config.font.data ? P.config.font.name : '', placeholder: 'e.g. Comic Sans MS', onchange: () => projectSet('font', 'set project font')(name.value.trim() ? { name: name.value.trim() } : null) });
+    return [hint('Used for the text you read and translate, so you can check how your game font looks.'), el('table', {}, field('Font file', file), field('or installed font', name)),
+      P.config.font ? el('p', {}, 'Using ' + P.config.font.name + '  ', el('button', { type: 'button', textContent: 'Remove', onclick: () => { projectSet('font', 'remove project font')(null); openSettings('Font'); } })) : null,
+      el('p', { className: 'sample', textContent: 'The quick brown fox · Olá, coração · Привет · 123' })];
+  }, true],
+  ['This project', 'File header', 'file', () => {
+    const lang = tgt(), cat = Object.keys(P.langs[lang])[0] ?? catNames()[0];
+    const inputs = headerFields().map(k => [k, el('input', { value: get(lang, cat, k)?.value || '' })]);
+    for (const [k, i] of inputs) i.onchange = () => change('header ' + k + ' of ' + lang, [[lang, cat]], () => {
+      const doc = ensureFile(lang, cat).doc;
+      if (C.findKey(doc, k) >= 0) C.setValue(doc, k, i.value);
+      else doc.lines.unshift({ key: k, pre: k + '=', value: i.value });
+    });
+    const names = el('input', { value: headerFields().join(', ') });
+    names.onchange = () => { projectSet('headerKeys', 'change header fields')(names.value.split(',').map(x => x.trim()).filter(goodKey)); openSettings('File header'); };
+    return [hint('Header of ' + lang + (cat ? ' / ' + cat : '') + '. Change the language in the toolbar to edit another.'), el('table', {}, ...inputs.map(([k, i]) => field(k, i))), el('table', {}, field('Fields', names))];
+  }, true]
+];
+function openSettings(page = 'General') {
+  const pages = PAGES.filter(p => !p[4] || P), current = pages.find(p => p[1] === page) || pages[0];
+  let group = '';
+  const nav = el('nav', {}, ...pages.flatMap(p => {
+    const head = p[0] !== group ? el('div', { className: 'title', textContent: group = p[0] }) : null;
+    return [head, el('button', { type: 'button', className: p === current ? 'on' : '', onclick: () => openSettings(p[1]) }, icon(p[2]), ' ' + p[1].replace(' (project)', ''))];
+  }));
+  const done = dialog('Settings', el('div', { className: 'prefs' }, nav, el('section', {}, el('h4', { textContent: current[1] }), ...current[3]().filter(Boolean))), null, true);
+  done.then(() => { if (P) keepPlace(render); });
+}
+
+/* ---------- menus (with submenus) and toolbar ---------- */
+let openMenus = [];
+function closePopup(depth = 0) {
+  openMenus.splice(depth).forEach(m => m.remove());
+  if (!openMenus.length) document.querySelectorAll('#menubar .open').forEach(b => b.classList.remove('open'));
+}
+function popup(x, y, items, depth = 0, leftEdge = null) {
+  closePopup(depth);
+  const menu = el('div', { className: 'popup', role: 'menu' }, ...items.map(i => {
+    if (i === '-') return el('hr');
+    if (i.title) return el('div', { className: 'title', textContent: i.title });
+    const b = el('button', { type: 'button', role: 'menuitem', disabled: !!i.disabled }, i.icon ? icon(i.icon) : el('i'), el('span', { textContent: i.label }),
+      i.sub ? el('kbd', { textContent: '▸' }) : i.key ? el('kbd', { textContent: i.key }) : null);
+    const openSub = () => { const r = b.getBoundingClientRect(); popup(r.right + 2, r.top - 6, i.sub(), depth + 1, r.left); };
+    b.onclick = () => { if (i.sub) return openSub(); closePopup(); i.run(); };
+    b.onmouseenter = () => { if (i.sub && !i.disabled) openSub(); else closePopup(depth + 1); };
+    return b;
+  }));
+  document.body.append(menu); openMenus.push(menu);
+  if (x + menu.offsetWidth > innerWidth - 4 && leftEdge !== null) x = leftEdge - menu.offsetWidth - 2;
+  menu.style.left = Math.max(4, Math.min(x, innerWidth - menu.offsetWidth - 4)) + 'px';
+  menu.style.top = Math.max(4, Math.min(y, innerHeight - menu.offsetHeight - 4)) + 'px';
+}
+const below = (button, items) => { const r = button.getBoundingClientRect(); popup(r.left, r.bottom + 4, items); };
+const needP = item => ({ ...item, disabled: item.disabled || !P });
 const MENUS = {
-  File: () => [{ title: 'Import' }, ...importItems(), '-', { title: 'Export' }, ...exportItems(), '-',
-    { label: 'Save', key: 'Ctrl+S', run: save, disabled: !P }, { label: 'Reload from disk', key: 'Ctrl+R', run: reload, disabled: !P }, { label: 'Close project', run: closeProject, disabled: !P }],
-  Edit: () => { const n = nodes.get(view.node); return [{ label: 'Undo', key: 'Ctrl+Z', run: undo, disabled: !undoStack.length }, { label: 'Redo', key: 'Ctrl+Y', run: redo, disabled: !redoStack.length }, { label: 'Edit history…', key: 'Ctrl+H', run: history_, disabled: !P }, '-',
-    ...nodeMenu(P ? n : null), '-', { label: 'Find', key: 'Ctrl+F', run: () => $('search').focus(), disabled: !P }, { label: 'New string…', run: addString, disabled: !P }, { label: 'New category…', run: addCategory, disabled: !P }, { label: 'New language…', run: addLanguage, disabled: !P }]; },
-  View: () => [{ label: 'Focus mode', key: 'Tab', run: openFocus, disabled: !P }, '-', { label: 'Expand all', run: () => expandAll(true), disabled: !P }, { label: 'Collapse all', run: () => expandAll(false), disabled: !P }, '-',
-    { label: settings.theme === 'dark' ? 'Light theme' : 'Dark theme', run: () => { settings.theme = settings.theme === 'dark' ? 'light' : 'dark'; saveSettings(); } }],
-  Settings: () => [{ label: 'Preferences…', run: preferences }, { label: 'Colors…', run: editColors }, { label: 'Glossary…', run: editGlossary }, { label: 'File header…', run: editHeader, disabled: !P }, '-',
-    { label: 'Export settings file', run: () => download('langforge.json', new Blob([JSON.stringify(settings, null, 2)])) }, { label: 'Import settings file…', run: () => pickFiles('auto', '.json') }, { label: 'Reset settings…', run: resetSettings }],
-  Help: () => [{ label: 'Keyboard shortcuts', run: shortcuts }]
+  File: () => [{ icon: 'recent', label: 'Open recent', sub: recentItems }, { icon: 'import', label: 'Import', sub: importItems }, needP({ icon: 'export', label: 'Export', sub: exportItems }), '-',
+    needP({ icon: 'save', label: 'Save', key: 'Ctrl+S', run: save }), needP({ icon: 'reload', label: 'Reload from disk', key: 'Ctrl+R', run: reload }), '-',
+    needP({ icon: 'folders', label: 'Convert to language folders…', run: convertToFolders }), needP({ icon: 'close', label: 'Close project', run: closeProject })],
+  Edit: () => [{ icon: 'undo', label: 'Undo', key: 'Ctrl+Z', run: undo, disabled: !undoStack.length }, { icon: 'redo', label: 'Redo', key: 'Ctrl+Y', run: redo, disabled: !redoStack.length },
+    needP({ icon: 'recent', label: 'History…', key: 'Ctrl+H', run: showHistory }), '-', ...nodeMenu(P ? nodes.get(view.node) : null).slice(0, 4), '-',
+    needP({ icon: 'search', label: 'Find and replace…', key: 'Ctrl+Shift+F', run: findReplace }),
+    needP({ icon: 'plus', label: 'New', sub: () => [{ icon: 'addString', label: 'String…', run: addString }, { icon: 'addCategory', label: 'Category…', run: addCategory }, { icon: 'file', label: '.lang file…', run: addFile }, { icon: 'addLang', label: 'Language…', run: addLanguage }] })],
+  View: () => [needP({ icon: 'focus', label: 'Focus mode', key: 'Tab', run: () => focusList ? closeFocus() : openFocus() }), '-',
+    needP({ icon: 'expand', label: 'Expand all', key: 'Alt+Shift+↓', run: () => expandAll(true) }), needP({ icon: 'collapse', label: 'Collapse all', key: 'Alt+Shift+↑', run: () => expandAll(false) }), '-',
+    needP({ icon: 'image', label: 'Images & files', run: () => { focusList = null; view.assets = true; view.sel = null; render(); } })]
 };
 for (const [name, items] of Object.entries(MENUS)) {
-  const b = el('button', { textContent: name });
+  const b = el('button', { type: 'button', textContent: name });
   const show = () => { below(b, items()); b.classList.add('open'); };
   b.onclick = () => b.classList.contains('open') ? closePopup() : show();
-  b.onmouseenter = () => { if (document.querySelector('#menubar .open') && !b.classList.contains('open')) show(); };
-  $('menubar').append(b);
+  b.onmouseenter = () => { if (document.querySelector('#menubar .open') && !b.classList.contains('open')) { closePopup(); show(); } };
+  $('menus').append(b);
 }
-document.addEventListener('pointerdown', e => { if (openMenu && !openMenu.contains(e.target) && !e.target.closest('#menubar')) closePopup(); });
-$('gFile').append(
-  iconButton('import', 'import', 'Import…', e => below(e.currentTarget, importItems())),
-  iconButton('save', 'save', 'Save (Ctrl+S)', save),
-  iconButton('export', 'export', 'Export…', e => below(e.currentTarget, exportItems())));
-$('gHistory').append(iconButton('undo', 'undo', 'Undo (Ctrl+Z)', undo), iconButton('redo', 'redo', 'Redo (Ctrl+Y)', redo));
-$('swapSlot').append(iconButton('swap', 'swap', 'Swap the two languages', () => { if (!P) return; const [a, b] = [ref(), tgt()]; $('refLang').value = b; $('tgtLang').value = a; view.node = ''; render(); }));
-$('gAdd').append(iconButton('add', 'addString', 'New string', addString), iconButton('addCat', 'addCategory', 'New category', addCategory), iconButton('addLang', 'addLang', 'New language', addLanguage));
-$('treeBar').append(iconButton('up', 'up', 'Move up (Ctrl+↑)', () => moveNode(-1)), iconButton('down', 'down', 'Move down (Ctrl+↓)', () => moveNode(1)),
-  iconButton('addCat2', 'addCategory', 'New category', addCategory), iconButton('expand', 'expand', 'Expand all', () => expandAll(true)), iconButton('collapse', 'collapse', 'Collapse all', () => expandAll(false)));
+$('menus').append(el('button', { type: 'button', textContent: 'Settings', onclick: () => { closePopup(); openSettings(); } }));
+document.addEventListener('pointerdown', e => { if (openMenus.length && !openMenus.some(m => m.contains(e.target)) && !e.target.closest('#menubar')) closePopup(); });
+
+/* Toolbar: icon over a short label. */
+function tool(id, name, label, tip, run, needs = 'project') {
+  return el('button', { type: 'button', id, className: 'tool', title: tip, 'aria-label': tip, 'data-needs': needs, onclick: run }, icon(name), el('span', { textContent: label }));
+}
+$('gFile').append(tool('import', 'import', 'Import', 'Import…', e => below(e.currentTarget, importItems()), ''),
+  tool('save', 'save', 'Save', 'Save (Ctrl+S)', save), tool('export', 'export', 'Export', 'Export…', e => below(e.currentTarget, exportItems())));
+$('import').removeAttribute('data-needs');
+$('gHistory').append(tool('undo', 'undo', 'Undo', 'Undo (Ctrl+Z)', undo, 'undo'), tool('redo', 'redo', 'Redo', 'Redo (Ctrl+Y or Ctrl+Shift+Z)', redo, 'redo'));
+$('swapSlot').append(el('button', { type: 'button', id: 'swap', title: 'Swap the two languages', 'aria-label': 'Swap the two languages', onclick: () => { if (!P) return; const [a, b] = [ref(), tgt()]; $('refLang').value = b; $('tgtLang').value = a; keepPlace(render); } }, icon('swap')));
+$('gAdd').append(tool('add', 'addString', 'String', 'New string', addString), tool('addCat', 'addCategory', 'Category', 'New category', addCategory), tool('addLang', 'addLang', 'Language', 'New language', addLanguage));
+$('gTools').append(tool('focusBtn', 'focus', 'Focus', 'Focus on one string (Tab)', () => focusList ? closeFocus() : openFocus()),
+  tool('slotBtn', 'braces', 'Insert', 'Insert a placeholder (Ctrl+E)', e => below(e.currentTarget, placeholderItems())),
+  tool('replaceBtn', 'search', 'Replace', 'Find and replace (Ctrl+Shift+F)', findReplace));
+$('treeBar').append(...[['up', 'up', 'Move up (Ctrl+↑)', () => moveNode(-1)], ['down', 'down', 'Move down (Ctrl+↓)', () => moveNode(1)],
+  ['expand', 'expand', 'Expand all (Alt+Shift+↓)', () => expandAll(true)], ['collapse', 'collapse', 'Collapse all (Alt+Shift+↑)', () => expandAll(false)]]
+  .map(([id, name, tip, run]) => el('button', { type: 'button', id, className: 'mini', title: tip, 'aria-label': tip, onclick: run }, icon(name))));
 
 /* ---------- crash recovery ---------- */
 function db(mode, fn) {
@@ -1431,7 +1865,7 @@ function db(mode, fn) {
 let timer;
 function writeRecovery() {
   if (!P) return;
-  const snap = dirty.size ? { when: Date.now(), mode: P.mode, depth: P.depth, zips: P.zips.map(({ name, root, top }) => ({ name, root, top })), prefix: P.prefix, extras: P.extras.map(x => ({ name: x.name, data: x.data })), dirty: [...dirty], files: allFiles().map(([l, c]) => ({ l, c, path: file(l, c).path, text: C.serialize(file(l, c).doc) })) } : null;
+  const snap = dirty.size ? { when: Date.now(), mode: P.mode, depth: P.depth, zips: P.zips.map(({ name, root, top }) => ({ name, root, top })), prefix: P.prefix, extras: P.extras.map(x => ({ name: x.name, data: x.data })), dirty: [...dirty], name: P.name, config: P.config, dirPrefix: P.dirPrefix, dir: P.dir, files: allFiles().map(([l, c]) => ({ l, c, path: file(l, c).path, text: C.serialize(file(l, c).doc) })) } : null;
   db('readwrite', s => snap ? s.put(snap, 'recovery') : s.delete('recovery')).catch(() => say('Auto-recovery is not available in this browser. Save often.'));
 }
 function scheduleRecovery() { clearTimeout(timer); timer = setTimeout(writeRecovery, 600); }
@@ -1440,35 +1874,42 @@ async function recover() {
   if (!snap || !await dialog('Recover unsaved work from ' + new Date(snap.when).toLocaleString() + '?', el('p', { textContent: snap.dirty.join(', ') }), 'Recover')) return;
   const langs = Object.create(null);
   for (const f of snap.files) (langs[f.l] ||= Object.create(null))[f.c] = { path: f.path, doc: C.parseLang(f.text) };
-  load({ mode: snap.mode, depth: snap.depth, langs }, { zips: snap.zips || [], prefix: snap.prefix || '', extras: snap.extras || [] });
+  load({ mode: snap.mode, depth: snap.depth, langs }, { name: snap.name, config: snap.config, dir: snap.dir, dirPrefix: snap.dirPrefix || '', zips: snap.zips || [], prefix: snap.prefix || '', extras: snap.extras || [] });
   dirty = new Set(snap.dirty); buttons(); say('Recovered. Save will download the files.');
 }
 
 /* ---------- wiring ---------- */
-$('refLang').onchange = $('tgtLang').onchange = () => { view.limit = 200; view.node = ''; render(); };
-$('search').oninput = $('filter').onchange = () => { view.limit = 200; view.assets = false; if (P) renderGrid(); };
+$('refLang').onchange = $('tgtLang').onchange = () => keepPlace(render);
+$('search').oninput = $('filter').onchange = () => { view.limit = 200; view.assets = false; if (!P) return; if (focusList) { focusList = null; render(); } else renderGrid(); };
 $('splitter').onpointerdown = e => {
-  const move = ev => document.documentElement.style.setProperty('--tree', Math.max(200, Math.min(innerWidth * .5, ev.clientX)) + 'px');
+  const move = ev => document.documentElement.style.setProperty('--tree', Math.max(220, Math.min(innerWidth * .5, ev.clientX)) + 'px');
   e.target.setPointerCapture(e.pointerId); e.target.onpointermove = move;
   e.target.onpointerup = () => { e.target.onpointermove = null; };
 };
 document.addEventListener('keydown', e => {
   if ($('dlg').open) return;
-  if (openMenu) { if (e.key === 'Escape') closePopup(); return; }
-  const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if (openMenus.length) { if (e.key === 'Escape') closePopup(); return; }
+  const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  /* Text fields other than the translation boxes keep the browser's own undo. */
+  const otherField = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.dataset.id;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (e.key === 'Tab' && !ctrl && !e.shiftKey && !e.altKey && P) { e.preventDefault(); focusList ? closeFocus() : openFocus(); }
   else if (e.key === 'Escape' && focusList) closeFocus();
+  else if (e.altKey && e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); expandAll(e.key === 'ArrowDown'); }
+  else if (!ctrl && e.shiftKey && !typing && !focusList && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); jumpCategory(e.key === 'ArrowDown' ? 1 : -1); }
   else if (!ctrl) return;
-  else if (k === 's') { e.preventDefault(); save(); }
+  else if (k === 's') { e.preventDefault(); document.activeElement?.blur(); save(); }
   else if (k === 'o') { e.preventDefault(); pickFiles('files', '.lang'); }
+  else if (k === 'f' && e.shiftKey) { e.preventDefault(); findReplace(); }
   else if (k === 'f') { e.preventDefault(); closeFocus(); $('search').focus(); }
-  else if (k === 'h') { e.preventDefault(); if (P) history_(); }
+  else if (k === 'h') { e.preventDefault(); showHistory(); }
+  else if (k === 'e' && P) { e.preventDefault(); below($('slotBtn'), placeholderItems()); }
   else if (k === 'r' && P) { e.preventDefault(); reload(); }
-  else if (!typing && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
-  else if (!typing && k === 'y') { e.preventDefault(); redo(); }
+  else if (!otherField && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (!otherField && k === 'y') { e.preventDefault(); redo(); }
 });
 window.addEventListener('beforeunload', e => { if (dirty.size) { writeRecovery(); e.preventDefault(); e.returnValue = ''; } });
-applySettings(); buttons(); render(); recover();
+applySettings(); buttons(); render(); recents().then(r => { recentList = r; if (!P) render(); }).then(recover);
 </script>
 </body>
 </html>
